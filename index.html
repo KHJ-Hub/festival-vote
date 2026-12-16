@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>축제 댄스 투표</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<style>
+  :root { --main:#5b5bd6; --bg:#f5f6fb; --text:#222; --sub:#777; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:'Pretendard','Malgun Gothic',sans-serif; background:var(--bg); color:var(--text); }
+  .wrap { max-width:480px; margin:0 auto; padding:20px 16px 60px; }
+  .wrap.wide { max-width:1100px; }
+  h1 { font-size:22px; text-align:center; margin:12px 0 4px; }
+  .sub { text-align:center; color:var(--sub); font-size:14px; margin-bottom:20px; }
+  .card { background:#fff; border-radius:16px; padding:18px; margin-bottom:12px; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+  button { font:inherit; cursor:pointer; border:0; border-radius:12px; padding:14px; width:100%; background:var(--main); color:#fff; font-size:16px; }
+  button.ghost { background:#e9e9f7; color:var(--main); }
+  button.red { background:#e74c3c; }
+  button:disabled { opacity:.5; cursor:default; }
+  input[type=text], textarea { font:inherit; width:100%; padding:14px; border:2px solid #e5e5ee; border-radius:12px; font-size:18px; }
+  textarea { font-size:14px; height:90px; }
+  .team { display:flex; align-items:center; gap:12px; border:2px solid #e5e5ee; border-radius:14px; padding:16px; margin-bottom:10px; cursor:pointer; background:#fff; font-size:18px; }
+  .team.sel { border-color:var(--main); background:#f0f0ff; }
+  .team .no { background:var(--main); color:#fff; border-radius:50%; width:30px; height:30px; display:flex; align-items:center; justify-content:center; font-weight:700; flex:none; font-size:15px; }
+  .msg { text-align:center; padding:30px 10px; font-size:17px; line-height:1.7; }
+  .small { font-size:13px; color:var(--sub); text-align:center; margin-top:8px; }
+  .err { color:#c0392b; text-align:center; font-size:14px; margin-top:10px; }
+  .bar { height:26px; background:#e9e9f7; border-radius:13px; overflow:hidden; margin:4px 0 12px; }
+  .bar > div { height:100%; background:var(--main); transition:width .5s; }
+  .row { display:flex; justify-content:space-between; font-size:16px; }
+  .hidden { display:none !important; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .sw { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #eee; font-size:15px; }
+  .sw button { width:auto; padding:8px 16px; font-size:14px; }
+  /* 스크린 화면 */
+  .screen { display:grid; grid-template-columns:1fr 1.2fr; gap:28px; align-items:center; min-height:80vh; }
+  .screen h2 { font-size:34px; margin:0 0 14px; text-align:center; }
+  .screen .big .row { font-size:26px; }
+  .screen .big .bar { height:38px; border-radius:19px; }
+  .qrbox { text-align:center; }
+  .qrbox canvas { max-width:100%; }
+  .qrnote { font-size:24px; margin-top:10px; }
+  @media (max-width:800px){ .screen { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+
+<!-- ========== 학생 투표 화면 ========== -->
+<div id="voter" class="wrap hidden">
+  <h1>🎉 축제 댄스 투표</h1>
+  <div class="sub">가장 멋진 무대에 한 표를 눌러 주세요!</div>
+
+  <div id="vMsg" class="card msg hidden"></div>
+
+  <div id="vForm" class="hidden">
+    <div id="idBox" class="card hidden">
+      <div style="margin-bottom:8px;font-weight:700;">학번을 입력해 주세요</div>
+      <input id="idInput" type="text" inputmode="text" autocomplete="off" placeholder="예: 10101">
+    </div>
+    <div id="teamList"></div>
+    <button id="btnVote" disabled>투표하기</button>
+    <div class="small">투표는 한 번만 할 수 있고, 제출 후에는 바꿀 수 없어요.</div>
+    <div id="vErr" class="err"></div>
+  </div>
+</div>
+
+<!-- ========== 관리자 화면 ========== -->
+<div id="admin" class="wrap hidden">
+  <h1>🛠 투표 관리자</h1>
+  <div id="aLogin" class="card hidden">
+    <div class="msg">관리자 구글 계정으로 로그인해 주세요.</div>
+    <button id="btnAdminLogin">구글 로그인</button>
+    <div id="aErr" class="err"></div>
+  </div>
+
+  <div id="aMain" class="hidden">
+    <div class="card">
+      <div id="aStatus" style="font-size:18px; text-align:center; margin-bottom:12px;"></div>
+      <div class="grid2">
+        <button id="btnOpen">▶ 투표 열기</button>
+        <button id="btnClose" class="red">■ 투표 마감</button>
+      </div>
+      <div class="small">투표를 열 때마다 입장코드(QR)가 새로 만들어져요.</div>
+    </div>
+
+    <div class="card">
+      <div class="sw"><span>📺 스크린 화면 (QR + 실시간 결과)</span><button id="btnScreen">열기</button></div>
+      <div class="sw"><span>학번 확인 <b id="swIdState"></b></span><button id="btnSwId" class="ghost">전환</button></div>
+      <div class="sw"><span>결과 공개 <b id="swResState"></b></span><button id="btnSwRes" class="ghost">전환</button></div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:700; margin-bottom:8px;">📊 현재 득표</div>
+      <div id="aResult"></div>
+      <div class="small" id="aTotal"></div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:700; margin-bottom:8px;">📋 학번 명단 (학번 확인을 켤 때 필요)</div>
+      <textarea id="rosterText" placeholder="학번을 붙여넣으세요 (줄바꿈, 띄어쓰기, 쉼표로 구분)"></textarea>
+      <div class="grid2" style="margin-top:8px;">
+        <button id="btnRoster" class="ghost">학생 명단 등록</button>
+        <button id="btnTeachers" class="ghost">교사 T01~T<span id="tCnt"></span> 등록</button>
+      </div>
+      <button id="btnRosterCount" class="ghost" style="margin-top:8px;">등록된 인원 확인</button>
+      <div class="small" id="rosterInfo"></div>
+    </div>
+
+    <div class="card">
+      <button id="btnReset" class="red">모든 투표 기록 초기화 (리허설 후 사용)</button>
+      <div class="small">득표와 투표 기록이 모두 지워지고 투표는 마감 상태가 돼요.</div>
+    </div>
+    <div style="text-align:center;"><button id="btnAdminLogout" class="ghost" style="width:auto;padding:8px 18px;font-size:14px;">로그아웃</button></div>
+  </div>
+</div>
+
+<!-- ========== 스크린 화면 ========== -->
+<div id="screen" class="wrap wide hidden">
+  <div id="sLogin" class="card hidden" style="max-width:480px;margin:40px auto;">
+    <div class="msg">관리자 구글 계정으로 로그인해 주세요.</div>
+    <button id="btnScreenLogin">구글 로그인</button>
+  </div>
+  <div id="sMain" class="screen hidden">
+    <div id="sQrBox" class="qrbox hidden">
+      <h2>📱 QR을 찍고 투표하세요!</h2>
+      <canvas id="qrCanvas"></canvas>
+      <div class="qrnote" id="sTotal"></div>
+    </div>
+    <div class="big" id="sRightBox">
+      <h2 id="sTitle">🎉 축제 댄스 투표</h2>
+      <div id="sResult"></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInAnonymously, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, setDoc, writeBatch, serverTimestamp, onSnapshot, collection, getDocs }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ============ ★ 여기만 수정하세요 ★ ============ */
+const firebaseConfig = {
+  apiKey: "AIzaSyBT2_wg-CHOGnVgBVCr4vgTh3Lo7Eaf2jU",
+  authDomain: "festival-vote-2026.firebaseapp.com",
+  projectId: "festival-vote-2026",
+  appId: "1:213364888123:web:42dfa57167dc212f05021e"
+};
+const ADMIN_EMAILS = ["bjt77@baejeong.hs.kr"];            // 관리자(쌤) 구글 이메일
+const TEAMS = ["1반", "2반", "3반", "4반", "5반", "6반"];
+const TEACHER_COUNT = 45;                               // 교사 번호 T01 ~ T45
+/* ================================================= */
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const show = (id, on = true) => $(id).classList.toggle("hidden", !on);
+const teamIds = TEAMS.map((_, i) => "t" + (i + 1));
+const params = new URLSearchParams(location.search);
+const mode = params.get("mode") || "vote";
+const entryCode = params.get("c") || "";
+const baseUrl = location.origin + location.pathname;
+
+const statusRef = doc(db, "settings", "status");
+const secretRef = doc(db, "settings", "secret");
+let status = { open: false, round: 0, checkStudentId: true, showResults: false };
+
+function isAdminUser(u) { return !!u && !!u.email && ADMIN_EMAILS.includes(u.email); }
+async function adminLogin(errBox) {
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) { if (errBox) $(errBox).textContent = "로그인에 실패했어요. 다시 시도해 주세요."; }
+}
+function tally(votesSnap) {
+  const counts = Object.fromEntries(teamIds.map(t => [t, 0]));
+  votesSnap.forEach(d => { const t = d.data().team; if (t in counts) counts[t]++; });
+  return counts;
+}
+function renderBars(counts, targetId) {
+  const rows = teamIds.map((t, i) => ({ name: TEAMS[i], n: counts[t] || 0 })).sort((a, b) => b.n - a.n);
+  const max = Math.max(1, ...rows.map(r => r.n));
+  $(targetId).innerHTML = rows.map((r, i) => `
+    <div class="row"><span>${i + 1}위 · ${r.name}</span><b>${r.n}표</b></div>
+    <div class="bar"><div style="width:${(r.n / max) * 100}%"></div></div>`).join("");
+  return rows.reduce((s, r) => s + r.n, 0);
+}
+
+/* ===================== 학생 투표 ===================== */
+async function startVoter() {
+  show("voter");
+  let deviceId = localStorage.getItem("deviceId");
+  if (!deviceId) {
+    deviceId = "D_" + Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b => b.toString(16).padStart(2, "0")).join("");
+    localStorage.setItem("deviceId", deviceId);
+  }
+  try { await signInAnonymously(auth); }
+  catch (e) { vMessage("접속에 문제가 생겼어요.<br>잠시 후 다시 시도해 주세요."); return; }
+
+  let selected = null;
+  const renderTeams = () => {
+    const box = $("teamList"); box.innerHTML = "";
+    TEAMS.forEach((name, i) => {
+      const el = document.createElement("div");
+      el.className = "team" + (selected === teamIds[i] ? " sel" : "");
+      el.innerHTML = `<div class="no">${i + 1}</div><div>${name}</div>`;
+      el.onclick = () => { selected = teamIds[i]; $("btnVote").disabled = false; renderTeams(); };
+      box.appendChild(el);
+    });
+  };
+
+  onSnapshot(statusRef, snap => {
+    status = Object.assign({ open: false, round: 0, checkStudentId: true }, snap.exists() ? snap.data() : {});
+    if (localStorage.getItem("votedRound") === String(status.round)) {
+      vMessage("🎊 투표가 완료되었어요!<br>결과는 시상식에서 발표돼요."); return;
+    }
+    if (!status.open) { vMessage("지금은 투표 시간이 아니에요 ⏰<br>안내가 나오면 QR을 다시 찍어 주세요."); return; }
+    if (!entryCode) { vMessage("무대 앞 스크린의 QR을 찍고 들어와 주세요 📱"); return; }
+    show("vMsg", false); show("vForm");
+    show("idBox", status.checkStudentId === true);
+    renderTeams();
+  });
+
+  $("btnVote").onclick = async () => {
+    if (!selected) return;
+    $("vErr").textContent = "";
+    let voterId = deviceId;
+    if (status.checkStudentId === true) {
+      voterId = $("idInput").value.trim().toUpperCase();
+      if (!/^[A-Z0-9]{2,12}$/.test(voterId)) { $("vErr").textContent = "학번을 정확히 입력해 주세요."; return; }
+    }
+    const name = TEAMS[teamIds.indexOf(selected)];
+    if (!confirm(`「${name}」에 투표할까요?\n제출 후에는 바꿀 수 없어요.`)) return;
+    $("btnVote").disabled = true;
+    try {
+      await setDoc(doc(db, "votes", voterId), { team: selected, code: entryCode, at: serverTimestamp() });
+      localStorage.setItem("votedRound", String(status.round));
+      vMessage("🎊 투표가 완료되었어요!<br>결과는 시상식에서 발표돼요.");
+    } catch (e) {
+      $("vErr").textContent = status.checkStudentId === true
+        ? "투표할 수 없어요. 학번을 확인하거나, 이미 투표했는지 확인해 주세요."
+        : "투표할 수 없어요. 이미 투표했거나 투표가 마감됐을 수 있어요.";
+      $("btnVote").disabled = false;
+    }
+  };
+}
+function vMessage(html) { show("vForm", false); $("vMsg").innerHTML = html; show("vMsg", true); }
+
+/* ===================== 관리자 ===================== */
+function startAdmin() {
+  show("admin");
+  $("tCnt").textContent = String(TEACHER_COUNT);
+  $("btnAdminLogin").onclick = () => adminLogin("aErr");
+  $("btnAdminLogout").onclick = () => signOut(auth);
+  onAuthStateChanged(auth, u => {
+    if (!isAdminUser(u)) {
+      show("aMain", false); show("aLogin");
+      if (u && u.email) { $("aErr").textContent = "관리자 계정이 아니에요."; }
+      return;
+    }
+    show("aLogin", false); show("aMain");
+    onSnapshot(statusRef, snap => {
+      status = Object.assign({ open: false, round: 0, checkStudentId: true, showResults: false }, snap.exists() ? snap.data() : {});
+      $("aStatus").textContent = status.open ? "🟢 투표 진행 중" : "🔴 투표 마감 / 대기";
+      $("swIdState").textContent = status.checkStudentId === true ? "ON" : "OFF (기기당 1번)";
+      $("swResState").textContent = status.showResults ? "ON (스크린에 표시)" : "OFF (숨김)";
+    });
+    onSnapshot(collection(db, "votes"), snap => {
+      const total = renderBars(tally(snap), "aResult");
+      $("aTotal").textContent = "총 " + total + "표";
+    });
+  });
+
+  $("btnOpen").onclick = async () => {
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    await setDoc(secretRef, { code });
+    await setDoc(statusRef, { open: true, round: Date.now() }, { merge: true });
+  };
+  $("btnClose").onclick = () => setDoc(statusRef, { open: false }, { merge: true });
+  $("btnSwId").onclick = () => setDoc(statusRef, { checkStudentId: !(status.checkStudentId === true) }, { merge: true });
+  $("btnSwRes").onclick = () => setDoc(statusRef, { showResults: !status.showResults }, { merge: true });
+  $("btnScreen").onclick = () => window.open(baseUrl + "?mode=screen", "_blank");
+
+  const addRoster = async ids => {
+    const uniq = [...new Set(ids)];
+    for (let i = 0; i < uniq.length; i += 400) {
+      const b = writeBatch(db);
+      uniq.slice(i, i + 400).forEach(id => b.set(doc(db, "roster", id), { ok: true }));
+      await b.commit();
+    }
+    $("rosterInfo").textContent = uniq.length + "명 등록했어요.";
+  };
+  $("btnRoster").onclick = async () => {
+    const ids = $("rosterText").value.split(/[\s,;]+/).map(s => s.trim().toUpperCase()).filter(s => /^[A-Z0-9]{2,12}$/.test(s));
+    if (!ids.length) { $("rosterInfo").textContent = "등록할 학번이 없어요."; return; }
+    await addRoster(ids);
+  };
+  $("btnTeachers").onclick = () => addRoster(Array.from({ length: TEACHER_COUNT }, (_, i) => "T" + String(i + 1).padStart(2, "0")));
+  $("btnRosterCount").onclick = async () => {
+    const s = await getDocs(collection(db, "roster"));
+    $("rosterInfo").textContent = "현재 등록된 인원: " + s.size + "명";
+  };
+  $("btnReset").onclick = async () => {
+    if (!confirm("모든 투표 기록을 지우고 투표를 마감할까요?")) return;
+    const votes = await getDocs(collection(db, "votes"));
+    for (let i = 0; i < votes.docs.length; i += 400) {
+      const b = writeBatch(db);
+      votes.docs.slice(i, i + 400).forEach(d => b.delete(d.ref));
+      await b.commit();
+    }
+    await setDoc(statusRef, { open: false, round: Date.now() }, { merge: true });
+    alert("초기화 완료!");
+  };
+}
+
+/* ===================== 스크린 ===================== */
+function startScreen() {
+  show("screen");
+  $("btnScreenLogin").onclick = () => adminLogin(null);
+  let code = "", counts = null, total = 0;
+  const draw = () => {
+    const showBars = status.showResults === true;
+    show("sQrBox", status.open === true);
+    $("sRightBox").style.visibility = "visible";
+    if (status.open && code) {
+      const url = baseUrl + "?c=" + code;
+      QRCode.toCanvas($("qrCanvas"), url, { width: 460, margin: 1 });
+    }
+    $("sTotal").textContent = "현재 " + total + "명 참여";
+    if (showBars && counts) { renderBars(counts, "sResult"); $("sTitle").textContent = "🏆 실시간 득표 현황"; }
+    else { $("sResult").innerHTML = `<div class="msg" style="font-size:28px;">결과는 투표가 끝난 뒤<br>발표해요! 🎉</div>`; $("sTitle").textContent = "🎉 축제 댄스 투표"; }
+  };
+  onAuthStateChanged(auth, u => {
+    if (!isAdminUser(u)) { show("sMain", false); show("sLogin"); return; }
+    show("sLogin", false); show("sMain");
+    onSnapshot(statusRef, snap => {
+      status = Object.assign({ open: false, round: 0, checkStudentId: true, showResults: false }, snap.exists() ? snap.data() : {});
+      draw();
+    });
+    onSnapshot(secretRef, snap => { code = snap.exists() ? snap.data().code : ""; draw(); });
+    onSnapshot(collection(db, "votes"), snap => {
+      counts = tally(snap);
+      total = Object.values(counts).reduce((s, n) => s + n, 0);
+      draw();
+    });
+  });
+}
+
+if (mode === "admin") startAdmin();
+else if (mode === "screen") startScreen();
+else startVoter();
+</script>
+</body>
+</html>
