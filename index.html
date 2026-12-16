@@ -54,6 +54,7 @@
   <div id="vMsg" class="card msg hidden"></div>
 
   <div id="vForm" class="hidden">
+    <div id="vTimer" class="small" style="font-size:18px;font-weight:700;color:#5b5bd6;margin:0 0 12px;"></div>
     <div id="idBox" class="card hidden">
       <div style="margin-bottom:8px;font-weight:700;">학번을 입력해 주세요</div>
       <input id="idInput" type="text" inputmode="text" autocomplete="off" placeholder="예: 10101">
@@ -81,7 +82,7 @@
         <button id="btnOpen">▶ 투표 열기</button>
         <button id="btnClose" class="red">■ 투표 마감</button>
       </div>
-      <div class="small">투표를 열 때마다 입장코드(QR)가 새로 만들어져요.</div>
+      <div class="small">투표를 열 때마다 입장코드(QR)가 새로 만들어지고, 5분 뒤 자동으로 마감돼요.</div>
     </div>
 
     <div class="card">
@@ -125,6 +126,7 @@
     <div id="sQrBox" class="qrbox hidden">
       <h2>📱 QR을 찍고 투표하세요!</h2>
       <canvas id="qrCanvas"></canvas>
+      <div class="qrnote" id="sTimer" style="font-size:44px;font-weight:700;"></div>
       <div class="qrnote" id="sTotal"></div>
     </div>
     <div class="big" id="sRightBox">
@@ -138,7 +140,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInAnonymously, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, setDoc, writeBatch, serverTimestamp, onSnapshot, collection, getDocs }
+import { getFirestore, doc, setDoc, writeBatch, serverTimestamp, Timestamp, onSnapshot, collection, getDocs }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ============ ★ 여기만 수정하세요 ★ ============ */
@@ -150,7 +152,8 @@ const firebaseConfig = {
 };
 const ADMIN_EMAILS = ["bjt77@baejeong.hs.kr"];            // 관리자(쌤) 구글 이메일
 const TEAMS = ["1반", "2반", "3반", "4반", "5반", "6반"];
-const TEACHER_COUNT = 45;                               // 교사 번호 T01 ~ T45
+const TEACHER_COUNT = 45;                               // 교사 번호 T01 ~ T45 (학번 확인을 켤 때만 사용)
+const VOTE_MINUTES = 5;                                 // 투표 시간(분) - 열고 나서 자동 마감
 /* ================================================= */
 
 const app = initializeApp(firebaseConfig);
@@ -166,7 +169,10 @@ const baseUrl = location.origin + location.pathname;
 
 const statusRef = doc(db, "settings", "status");
 const secretRef = doc(db, "settings", "secret");
-let status = { open: false, round: 0, checkStudentId: true, showResults: false };
+let status = { open: false, round: 0, checkStudentId: false, showResults: false };
+function endMs() { return status.endsAt && status.endsAt.toMillis ? status.endsAt.toMillis() : 0; }
+function isOpenNow() { return status.open === true && Date.now() < endMs(); }
+function fmtLeft() { const sec = Math.max(0, Math.ceil((endMs() - Date.now()) / 1000)); return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); }
 
 function isAdminUser(u) { return !!u && !!u.email && ADMIN_EMAILS.includes(u.email); }
 async function adminLogin(errBox) {
@@ -210,20 +216,33 @@ async function startVoter() {
     });
   };
 
-  onSnapshot(statusRef, snap => {
-    status = Object.assign({ open: false, round: 0, checkStudentId: true }, snap.exists() ? snap.data() : {});
-    if (localStorage.getItem("votedRound") === String(status.round)) {
-      vMessage("🎊 투표가 완료되었어요!<br>결과는 시상식에서 발표돼요."); return;
+  let formShown = false;
+  const applyState = () => {
+    if (localStorage.getItem("votedRound") === String(status.round)) { formShown = false; vMessage("🎊 투표가 완료되었어요!<br>결과는 시상식에서 발표돼요."); return; }
+    if (!isOpenNow()) {
+      formShown = false;
+      vMessage(status.open === true ? "⏰ 투표가 마감되었어요!<br>참여해 주셔서 고마워요 😊" : "지금은 투표 시간이 아니에요 ⏰<br>안내가 나오면 QR을 다시 찍어 주세요.");
+      return;
     }
-    if (!status.open) { vMessage("지금은 투표 시간이 아니에요 ⏰<br>안내가 나오면 QR을 다시 찍어 주세요."); return; }
-    if (!entryCode) { vMessage("무대 앞 스크린의 QR을 찍고 들어와 주세요 📱"); return; }
-    show("vMsg", false); show("vForm");
-    show("idBox", status.checkStudentId === true);
-    renderTeams();
+    if (!entryCode) { formShown = false; vMessage("무대 앞 스크린의 QR을 찍고 들어와 주세요 📱"); return; }
+    $("vTimer").textContent = "⏱ 남은 시간 " + fmtLeft();
+    if (!formShown) {
+      formShown = true;
+      show("vMsg", false); show("vForm");
+      show("idBox", status.checkStudentId === true);
+      renderTeams();
+    }
+  };
+  onSnapshot(statusRef, snap => {
+    status = Object.assign({ open: false, round: 0, checkStudentId: false }, snap.exists() ? snap.data() : {});
+    formShown = false;
+    applyState();
   });
+  setInterval(applyState, 1000);
 
   $("btnVote").onclick = async () => {
     if (!selected) return;
+    if (!isOpenNow()) { applyState(); return; }
     $("vErr").textContent = "";
     let voterId = deviceId;
     if (status.checkStudentId === true) {
@@ -251,6 +270,11 @@ function vMessage(html) { show("vForm", false); $("vMsg").innerHTML = html; show
 function startAdmin() {
   show("admin");
   $("tCnt").textContent = String(TEACHER_COUNT);
+  const updAdmin = () => {
+    $("aStatus").textContent = isOpenNow() ? "🟢 투표 진행 중 · 남은 시간 " + fmtLeft()
+      : (status.open === true ? "🔴 시간이 끝나서 마감됐어요" : "🔴 투표 마감 / 대기");
+  };
+  setInterval(updAdmin, 1000);
   $("btnAdminLogin").onclick = () => adminLogin("aErr");
   $("btnAdminLogout").onclick = () => signOut(auth);
   onAuthStateChanged(auth, u => {
@@ -261,8 +285,8 @@ function startAdmin() {
     }
     show("aLogin", false); show("aMain");
     onSnapshot(statusRef, snap => {
-      status = Object.assign({ open: false, round: 0, checkStudentId: true, showResults: false }, snap.exists() ? snap.data() : {});
-      $("aStatus").textContent = status.open ? "🟢 투표 진행 중" : "🔴 투표 마감 / 대기";
+      status = Object.assign({ open: false, round: 0, checkStudentId: false, showResults: false }, snap.exists() ? snap.data() : {});
+      updAdmin();
       $("swIdState").textContent = status.checkStudentId === true ? "ON" : "OFF (기기당 1번)";
       $("swResState").textContent = status.showResults ? "ON (스크린에 표시)" : "OFF (숨김)";
     });
@@ -275,7 +299,13 @@ function startAdmin() {
   $("btnOpen").onclick = async () => {
     const code = String(Math.floor(100000 + Math.random() * 900000));
     await setDoc(secretRef, { code });
-    await setDoc(statusRef, { open: true, round: Date.now() }, { merge: true });
+    const now = Date.now();
+    await setDoc(statusRef, {
+      open: true, round: now,
+      endsAt: Timestamp.fromMillis(now + VOTE_MINUTES * 60000),
+      checkStudentId: status.checkStudentId === true,
+      showResults: status.showResults === true
+    }, { merge: true });
   };
   $("btnClose").onclick = () => setDoc(statusRef, { open: false }, { merge: true });
   $("btnSwId").onclick = () => setDoc(statusRef, { checkStudentId: !(status.checkStudentId === true) }, { merge: true });
@@ -321,9 +351,9 @@ function startScreen() {
   let code = "", counts = null, total = 0;
   const draw = () => {
     const showBars = status.showResults === true;
-    show("sQrBox", status.open === true);
+    show("sQrBox", isOpenNow());
     $("sRightBox").style.visibility = "visible";
-    if (status.open && code) {
+    if (isOpenNow() && code) {
       const url = baseUrl + "?c=" + code;
       QRCode.toCanvas($("qrCanvas"), url, { width: 460, margin: 1 });
     }
@@ -331,11 +361,17 @@ function startScreen() {
     if (showBars && counts) { renderBars(counts, "sResult"); $("sTitle").textContent = "🏆 실시간 득표 현황"; }
     else { $("sResult").innerHTML = `<div class="msg" style="font-size:28px;">결과는 투표가 끝난 뒤<br>발표해요! 🎉</div>`; $("sTitle").textContent = "🎉 축제 댄스 투표"; }
   };
+  let lastOpen = null;
+  setInterval(() => {
+    const o = isOpenNow();
+    if (o) $("sTimer").textContent = "⏱ 남은 시간 " + fmtLeft();
+    if (o !== lastOpen) { lastOpen = o; draw(); }
+  }, 1000);
   onAuthStateChanged(auth, u => {
     if (!isAdminUser(u)) { show("sMain", false); show("sLogin"); return; }
     show("sLogin", false); show("sMain");
     onSnapshot(statusRef, snap => {
-      status = Object.assign({ open: false, round: 0, checkStudentId: true, showResults: false }, snap.exists() ? snap.data() : {});
+      status = Object.assign({ open: false, round: 0, checkStudentId: false, showResults: false }, snap.exists() ? snap.data() : {});
       draw();
     });
     onSnapshot(secretRef, snap => { code = snap.exists() ? snap.data().code : ""; draw(); });
