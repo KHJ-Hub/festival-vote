@@ -24,11 +24,10 @@
 
   /* ---------- 투표 화면 ---------- */
   #voter { min-height:100vh; min-height:100dvh; max-width:520px; margin:0 auto; padding:26px 18px 0; display:flex; flex-direction:column; position:relative; }
-  body.m-vote { background:linear-gradient(180deg,var(--blue) 0,var(--deep) 46%,var(--night) 100%) fixed; }
-  /* 무대 조명 */
-  body.m-vote::before { content:""; position:fixed; inset:0; pointer-events:none;
-    background:conic-gradient(from 152deg at 8% -6%, transparent 0 4deg, rgba(255,255,255,.17) 9deg, transparent 17deg 360deg),
-               conic-gradient(from 190deg at 92% -6%, transparent 0 4deg, rgba(255,255,255,.17) 9deg, transparent 17deg 360deg); }
+  body.m-vote { background:radial-gradient(120% 34% at 50% 100%,rgba(255,113,4,.85),rgba(255,113,4,0)) fixed, linear-gradient(180deg,#051560,#0b36c4 55%,var(--blue)) fixed; }
+  #vScene { position:fixed; inset:0; width:100%; height:100%; }
+  body.done #vScene { display:none; }
+  #voter > :not(canvas):not(dialog):not(.votebar) { position:relative; }
   .vtitle { font-family:var(--display); font-weight:400; line-height:.98; margin:0; letter-spacing:-.01em; }
   .vtitle span { display:block; }
   .vtitle .a { font-size:clamp(25px,7.6vw,38px); }
@@ -45,9 +44,9 @@
   .team .s { font-size:13px; font-weight:700; line-height:1.35; }
   #teamList.picked .team { background:rgba(4,18,84,.62); color:#a9c2ff; }
   #teamList.picked .team.sel { background:linear-gradient(170deg,#ffc53d,var(--orange)); color:var(--night); box-shadow:0 0 0 3px #fff, 0 0 44px rgba(255,168,0,.65); }
-  .votebar { position:sticky; bottom:0; margin:auto -18px 0; padding:12px 18px calc(16px + env(safe-area-inset-bottom)); background:linear-gradient(180deg,transparent,var(--night) 34%); }
+  .votebar { position:sticky; bottom:0; margin:auto -18px 0; padding:12px 18px calc(16px + env(safe-area-inset-bottom)); background:linear-gradient(180deg,rgba(5,21,96,0),#051560 30%); }
   .cta { width:100%; font-family:var(--display); font-size:24px; padding:17px; border-radius:10px; background:#fff; color:var(--deep); }
-  .cta:disabled { background:rgba(255,255,255,.16); color:#c3d4ff; cursor:default; }
+  .cta:disabled { background:#22387f; color:#d5e0ff; cursor:default; }
   .hint { text-align:center; font-size:13px; color:#c3d4ff; margin-top:10px; }
   #vErr { color:#ffd9a0; font-weight:700; font-size:14px; text-align:center; }
   #vErr:not(:empty) { margin-bottom:10px; }
@@ -96,12 +95,9 @@
   /* ---------- 강당 스크린 ---------- */
   body.m-screen { background:var(--night); overflow:hidden; }
   body.m-screen:has(#sLogin:not(.hidden)) { overflow:auto; }
-  #sMain { position:fixed; inset:0; background:
-      conic-gradient(from 148deg at 14% -8%, transparent 0 5deg, rgba(120,170,255,.34) 13deg, transparent 23deg 360deg),
-      conic-gradient(from 186deg at 88% -8%, transparent 0 5deg, rgba(120,170,255,.34) 13deg, transparent 23deg 360deg),
-      linear-gradient(180deg,#1a5cf0 0,var(--deep) 46%,var(--night) 82%); }
-  #crowd { position:absolute; left:0; right:0; bottom:0; width:100%; height:42vh; }
-  .stage { position:absolute; inset:0 0 25vh 0; padding:5.5vh 5vw 0; display:flex; align-items:center; justify-content:space-between; gap:4vw; }
+  #sMain { position:fixed; inset:0; }
+  #crowd { position:absolute; inset:0; width:100%; height:100%; }
+  .stage { position:absolute; inset:0 0 27vh 0; padding:5.5vh 5vw 0; display:flex; align-items:center; justify-content:space-between; gap:4vw; }
   .stxt { min-width:0; }
   .stitle { font-family:var(--display); font-weight:400; margin:0; line-height:.98; }
   .stitle span { display:block; white-space:nowrap; }
@@ -115,6 +111,12 @@
   #sQrBox { flex:none; background:#fff; color:var(--night); border-radius:1.6vh; padding:1.6vh 1.6vh 2vh; text-align:center; }
   #qrCanvas { display:block; width:min(31vw,50vh) !important; height:auto !important; }
   #sQrBox p { font-family:var(--display); font-size:min(2.3vw,4vh); margin:.6vh 0 0; }
+  @media (max-aspect-ratio:1/1) {
+    .stage { flex-direction:column; justify-content:center; text-align:center; gap:3vh; inset:0 0 25vh 0; padding:2vh 5vw; }
+    .stitle .a { font-size:7vw; } .stitle .b { font-size:13.4vw; }
+    #sTimer { font-size:21vw; margin-top:1.5vh; } #sNote { font-size:4.8vw; margin-top:.5vh; } #sNote .bigline { font-size:10vw; }
+    #qrCanvas { width:min(56vw,30vh) !important; } #sQrBox p { font-size:5.4vw; }
+  }
   @media (prefers-reduced-motion:reduce) { *, *::before { animation:none !important; transition:none !important; } }
 </style>
 </head>
@@ -122,6 +124,7 @@
 
 <!-- ========== 투표 화면 ========== -->
 <main id="voter" class="hidden">
+  <canvas id="vScene" class="hidden" aria-hidden="true"></canvas>
   <h1 class="vtitle"><span class="a">배정고 1학년</span><span class="b">반별 음악 대제전</span></h1>
   <div id="vMsg" class="hidden" aria-live="polite"></div>
   <div id="vForm" class="hidden">
@@ -254,8 +257,12 @@ function tally(votesSnap) {
 function renderBars(counts, targetId) {
   const rows = teamIds.map((t, i) => ({ name: TEAMS[i], n: counts[t] || 0 })).sort((a, b) => b.n - a.n);
   const max = Math.max(1, ...rows.map(r => r.n));
+  const rank = r => {               // 0표면 순위 없음, 동점이면 공동 순위
+    if (!r.n) return "";
+    return (rows.filter(x => x.n === r.n).length > 1 ? "공동 " : "") + (1 + rows.filter(x => x.n > r.n).length) + "위 ";
+  };
   $(targetId).innerHTML = rows.map((r, i) => `
-    <div class="row"><span>${1 + rows.filter(x => x.n > r.n).length}위 ${r.name}</span><b>${r.n}표</b></div>
+    <div class="row"><span>${rank(r)}${r.name}</span><b>${r.n}표</b></div>
     <div class="bar"><div style="width:${(r.n / max) * 100}%"></div></div>`).join("");
   return rows.reduce((s, r) => s + r.n, 0);
 }
@@ -302,7 +309,7 @@ async function startVoter() {
     }
     if (!entryCode) { vMessage("<b>QR을 찍어 주세요</b>강당 스크린에 있는 QR로 들어와야 투표할 수 있어요."); return; }
     document.body.classList.remove("done"); vLast = "";
-    show("vMsg", false); show("vForm"); show("idBox", status.checkStudentId === true);
+    show("vScene", false); show("vMsg", false); show("vForm"); show("idBox", status.checkStudentId === true);
     $("vTimer").textContent = fmtLeft();
     $("vBar").style.transform = `scaleX(${Math.min(1, (endMs() - Date.now()) / (VOTE_MINUTES * 60000))})`;
   };
@@ -349,6 +356,8 @@ function vMessage(html, done = false) {
   vLast = html;
   document.body.classList.toggle("done", done);
   show("vForm", false); $("vMsg").innerHTML = html; show("vMsg", true);
+  show("vScene", !done);
+  if (!done && !window.__scene) { window.__scene = makeCrowd($("vScene")); window.__scene(110); }
 }
 
 /* ===================== 관리자 ===================== */
@@ -429,67 +438,90 @@ function startAdmin() {
 }
 
 /* ===================== 스크린 (반별 득표는 절대 보여주지 않음) ===================== */
-/* 객석: 한 표가 들어올 때마다 응원봉이 하나씩 켜져요 */
+/* 공연장 장면: 무대 조명 + 객석. 한 표가 들어올 때마다 응원봉이 하나씩 켜져요 */
 function makeCrowd(canvas) {
   const ctx = canvas.getContext("2d");
   const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
-  const COLORS = ["#ffa800", "#ffc53d", "#ff7104", "#fff1cf"];
-  let W = 0, H = 0, people = [], order = [], lit = 0, ready = false, seed = 7;
+  const COLORS = ["#ffa800", "#ffc53d", "#ff7104", "#ffe2a0"];
+  let W = 0, H = 0, dpr = 1, hz = 0, rows = [], people = [], order = [], votes = 0, ready = false, seed = 7, bg = null, last = 0;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const glow = COLORS.map(c => {
-    const g = document.createElement("canvas"); g.width = g.height = 128;
-    const x = g.getContext("2d"), r = x.createRadialGradient(64, 64, 0, 64, 64, 64);
-    r.addColorStop(0, c); r.addColorStop(.25, c + "88"); r.addColorStop(1, c + "00");
-    x.fillStyle = r; x.fillRect(0, 0, 128, 128); return g;
-  });
+  const make = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
+  const glowOf = c => { const g = make(128, 128), x = g.getContext("2d"), r = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    r.addColorStop(0, c + "ff"); r.addColorStop(.18, c + "99"); r.addColorStop(.5, c + "2a"); r.addColorStop(1, c + "00"); x.fillStyle = r; x.fillRect(0, 0, 128, 128); return g; };
+  const glow = COLORS.map(glowOf), lamp = glowOf("#fff1cf");
+  // 가장자리가 부드러운 빛줄기 (아래가 광원)
+  const beamOf = (r, g, b) => { const c = make(200, 400), x = c.getContext("2d"), d = x.createImageData(200, 400);
+    for (let py = 0; py < 400; py++) { const t = 1 - py / 399, hw = 3 + t * 88, fade = Math.pow(1 - t, 1.5);
+      for (let px = 0; px < 200; px++) { const u = (px - 99.5) / hw, i = (py * 200 + px) * 4; d.data[i] = r; d.data[i + 1] = g; d.data[i + 2] = b; d.data[i + 3] = 255 * fade * Math.exp(-u * u * 3.2); } }
+    x.putImageData(d, 0, 0); return c; };
+  const beamB = beamOf(130, 180, 255), beamO = beamOf(255, 176, 60);
+  const BEAMS = [[.06, .30, 0], [.16, .12, 1], [.27, .34, 0], [.38, -.10, 0], [.46, .20, 1], [.54, -.20, 1], [.62, .10, 0], [.73, -.34, 0], [.84, -.12, 1], [.94, -.30, 0]];
+
   const layout = () => {
-    const dpr = Math.min(1.5, devicePixelRatio || 1);
-    W = canvas.clientWidth; H = canvas.clientHeight;
-    canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    seed = 7; people = [];
-    const rows = [66, 58, 50, 42, 34, 28, 22];                 // 총 300명, 앞줄일수록 크게
-    rows.forEach((n, r) => {
-      const t = r / (rows.length - 1), gap = W / n;
-      for (let i = 0; i < n; i++) people.push({
-        r, x: (i + .5 + (rnd() - .5) * .55) * gap, y: H * (.40 + .56 * Math.pow(t, 1.15)) + (rnd() - .5) * gap * .3,
-        s: gap * .36, c: Math.floor(rnd() * COLORS.length), p: rnd() * 6.28, side: rnd() < .5 ? -1 : 1, at: -1
+    dpr = Math.min(1.5, devicePixelRatio || 1);
+    W = canvas.clientWidth; H = canvas.clientHeight; canvas.width = W * dpr; canvas.height = H * dpr;
+    hz = H * .765; seed = 7; people = []; rows = [];
+    bg = make(W * dpr, H * dpr); const b = bg.getContext("2d"); b.scale(dpr, dpr);
+    let g = b.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, "#051560"); g.addColorStop(.55, "#0b36c4"); g.addColorStop(1, "#1f6bff"); b.fillStyle = g; b.fillRect(0, 0, W, H);
+    b.save(); b.translate(W / 2, hz); b.scale(1, H * .30 / (W * .62)); g = b.createRadialGradient(0, 0, 0, 0, 0, W * .62);
+    g.addColorStop(0, "rgba(255,190,70,1)"); g.addColorStop(.3, "rgba(255,140,20,.8)"); g.addColorStop(.65, "rgba(255,113,4,.3)"); g.addColorStop(1, "rgba(255,113,4,0)"); b.fillStyle = g; b.fillRect(-W, -W, W * 2, W * 2); b.restore();
+    const unit = Math.max(Math.min(W / 20, H / 11), W / 13 * (W < H)), n = Math.max(7, Math.round(H * .235 / (unit * .42)));               // 앞줄 한 사람의 폭
+    for (let r = 0; r < n; r++) {
+      const t = r / (n - 1), gap = unit * (.34 + .66 * Math.pow(t, 1.2)), y = hz + H * .235 * Math.pow(t, 1.25) + gap * .1, cnt = Math.ceil(W / gap) + 1, rad = gap * .27;
+      const c = make(W * dpr, (H - y + gap * 2) * dpr), x = c.getContext("2d"), oy = y - gap * 1.4; x.scale(dpr, dpr); x.translate(0, -oy);
+      const list = [];
+      for (let i = 0; i < cnt; i++) list.push({ r, x: (i + (r % 2) * .5 + (rnd() - .5) * .35) * gap, y: y + (rnd() - .5) * gap * .28, s: gap, k: .92 + rnd() * .16, c: Math.floor(rnd() * 4), p: rnd() * 6.28, side: rnd() < .5 ? -1 : 1, at: -1 });
+      const body = (p, dy) => {
+        const q = rad * p.k; x.beginPath(); x.ellipse(p.x, p.y + dy, q * .92, q * 1.12, 0, 0, 6.29); x.fill();
+        x.beginPath(); x.moveTo(p.x - q * .42, p.y + q * .6 + dy); x.lineTo(p.x - q * .46, p.y + q * 1.35 + dy);
+        x.bezierCurveTo(p.x - q * 1.5, p.y + q * 1.6 + dy, p.x - q * 2.1, p.y + q * 1.9 + dy, p.x - q * 2.2, p.y + q * 3.6 + dy); x.lineTo(p.x - q * 2.2, H + 9); x.lineTo(p.x + q * 2.2, H + 9); x.lineTo(p.x + q * 2.2, p.y + q * 3.6 + dy);
+        x.bezierCurveTo(p.x + q * 2.1, p.y + q * 1.9 + dy, p.x + q * 1.5, p.y + q * 1.6 + dy, p.x + q * .46, p.y + q * 1.35 + dy); x.lineTo(p.x + q * .42, p.y + q * .6 + dy); x.fill();
+      };
+      const dark = `rgb(${Math.round(16 - 13 * t)},${Math.round(34 - 26 * t)},${Math.round(112 - 74 * t)})`;
+      list.forEach(p => { // 무대 빛을 등지고 선 사람: 윗선만 빛나게
+        const near = Math.max(0, 1 - Math.abs(p.x / W - .5) * 1.5);
+        x.fillStyle = `rgb(${Math.round(30 + 200 * near * (1 - t * .6))},${Math.round(56 + 74 * near * (1 - t * .7))},${Math.round(150 - 100 * near)})`; body(p, -Math.max(1, gap * .028)); x.fillStyle = dark; body(p, 0);
       });
-    });
+      rows.push({ c, oy, h: c.height / dpr, list, dark, rad }); people.push(...list.filter(p => p.x > gap * .2 && p.x < W - gap * .2 && p.y < H - gap * .1));
+    }
     order = people.map((_, i) => i);
     for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-    for (let i = 0; i < Math.min(lit, order.length); i++) people[order[i]].at = 0;
+    light(false);
+  };
+  const light = anim => {
+    const now = performance.now(), n = Math.ceil(votes * Math.min(1, people.length / 290));   // 좁은 화면이면 비율로
+    order.forEach((k, i) => { const p = people[k]; if (i >= n) p.at = -1; else if (p.at < 0) p.at = anim ? now : 0; });
   };
   const frame = now => {
-    ctx.clearRect(0, 0, W, H);
-    people.forEach(p => {
-      const on = p.at >= 0, s = p.s, a = on ? (still ? .15 : Math.sin(now / 620 + p.p * .35) * .3) : 0;
-      if (on) {
-        const age = p.at ? (now - p.at) / 900 : 1, burst = age < 1 ? 1 + (1 - age) * 2.6 : 1;
-        const hx = p.x + p.side * s * .95, hy = p.y - s * .5, len = s * 2.1;
-        const tx = hx + Math.sin(a) * len, ty = hy - Math.cos(a) * len, mx = (hx + tx * 2) / 3, my = (hy + ty * 2) / 3, g = s * 4.6 * burst;
-        ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = .75;
-        ctx.drawImage(glow[p.c], mx - g / 2, my - g / 2, g, g);
-        ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
-        ctx.lineCap = "round";
-        ctx.strokeStyle = "#030d42"; ctx.lineWidth = s * .42; ctx.beginPath(); ctx.moveTo(p.x + p.side * s * .7, p.y + s * 1.6); ctx.lineTo(hx, hy); ctx.stroke();
-        ctx.strokeStyle = COLORS[p.c]; ctx.lineWidth = s * .4; ctx.beginPath(); ctx.moveTo(hx + (tx - hx) * .3, hy + (ty - hy) * .3); ctx.lineTo(tx, ty); ctx.stroke();
-      }
-      ctx.fillStyle = `rgb(${12 - p.r * 1.4},${40 - p.r * 4.4},${138 - p.r * 13})`;
-      ctx.beginPath(); ctx.arc(p.x, p.y, s * .62, 0, 6.29); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(p.x, p.y + s * 2, s * 1.15, s * 1.45, 0, 0, 6.29); ctx.fill();
+    const T = still ? 0 : now / 1000;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.drawImage(bg, 0, 0); ctx.scale(dpr, dpr);
+    ctx.globalCompositeOperation = "lighter";
+    const L = Math.max(H * .95, W * .42), bw = Math.min(W * .24, H * .42);
+    BEAMS.forEach(([bx, a, o], i) => { ctx.save(); ctx.translate(bx * W, hz + H * .01); ctx.rotate(a + Math.sin(T * .42 + i * 1.7) * .17); ctx.globalAlpha = .34 + .12 * Math.sin(T * .8 + i * 2.3); ctx.drawImage(o ? beamO : beamB, -bw / 2, -L, bw, L); ctx.restore(); });
+    ctx.globalAlpha = 1; const lampN = Math.round(W / Math.min(W / 14, H / 9)), ls = Math.min(W / 14, H / 9);
+    for (let i = 0; i <= lampN; i++) { const s = ls * (i % 2 ? .75 : 1.15); ctx.drawImage(lamp, i * W / lampN - s / 2, hz - H * .012 - s / 2, s, s); }
+    rows.forEach(row => {
+      row.list.forEach(p => {
+        if (p.at < 0) return;
+        const age = p.at ? Math.min(1, (now - p.at) / 1100) : 1, e = 1 - Math.pow(1 - Math.min(1, age * 2.2), 3), s = p.s, a = still ? .15 : Math.sin(T * 2.6 + p.x / W * 5) * .28;
+        const hx = p.x + p.side * s * .4, hy = p.y - s * .42 * e + s * .5 * (1 - e), len = s * .66, tx = hx + Math.sin(a) * len, ty = hy - Math.cos(a) * len, sx = hx + (tx - hx) * .22, sy = hy + (ty - hy) * .22;
+        const G = s * (2 + (1 - age) * 5);
+        ctx.globalCompositeOperation = "source-over"; ctx.lineCap = "round"; ctx.strokeStyle = row.dark; ctx.lineWidth = s * .17; ctx.beginPath(); ctx.moveTo(p.x + p.side * s * .42, p.y + s * .75); ctx.lineTo(hx, hy); ctx.stroke();
+        ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = .8; ctx.drawImage(glow[p.c], (sx + tx) / 2 - G / 2, (sy + ty) / 2 - G / 2, G, G); ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over"; ctx.strokeStyle = COLORS[p.c]; ctx.lineWidth = s * .15; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(tx, ty); ctx.stroke();
+        ctx.strokeStyle = "#fffbe8"; ctx.lineWidth = s * .06; ctx.stroke();
+      });
+      ctx.globalCompositeOperation = "source-over"; ctx.drawImage(row.c, 0, row.oy, W, row.h);
     });
   };
-  const loop = now => { if (canvas.clientWidth && (canvas.clientWidth !== W || canvas.clientHeight !== H)) layout(); if (W) frame(now); requestAnimationFrame(loop); };
-  requestAnimationFrame(loop);
-  return n => {
-    const now = performance.now();
-    for (let i = 0; i < order.length; i++) {
-      const p = people[order[i]];
-      if (i < n && p.at < 0) p.at = ready ? now : 0;
-      if (i >= n) p.at = -1;
-    }
-    lit = n; ready = true;
+  const loop = now => {
+    requestAnimationFrame(loop);
+    if (now - last < 30 || !canvas.clientWidth) return; last = now;
+    if (canvas.clientWidth !== W || canvas.clientHeight !== H) layout();
+    frame(now);
   };
+  requestAnimationFrame(loop);
+  return n => { votes = n; if (people.length) light(ready); ready = true; };
 }
 
 function startScreen() {
