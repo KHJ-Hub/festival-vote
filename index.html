@@ -2,135 +2,195 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a2fb0">
 <title>배정고 1학년 반별 대항전</title>
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/black-han-sans@5.3.1/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<script src="qrcode.min.js"></script>
 <style>
-  :root { --main:#5b5bd6; --bg:#f5f6fb; --text:#222; --sub:#777; }
+  /* 색은 2026 동아리 축제 한마당 팸플릿에서 가져왔어요 */
+  :root {
+    --blue:#1f6bff; --deep:#0a2fb0; --night:#061a6b;
+    --amber:#ffa800; --orange:#ff7104; --cream:#fff1cf;
+    --display:'Black Han Sans','Pretendard Variable','Malgun Gothic',sans-serif;
+    --body:'Pretendard Variable','Pretendard','Malgun Gothic',sans-serif;
+  }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:'Pretendard','Malgun Gothic',sans-serif; background:var(--bg); color:var(--text); }
-  .wrap { max-width:480px; margin:0 auto; padding:20px 16px 60px; }
-  .wrap.wide { max-width:1100px; }
-  h1 { font-size:22px; text-align:center; margin:12px 0 4px; }
-  .sub { text-align:center; color:var(--sub); font-size:14px; margin-bottom:20px; }
-  .card { background:#fff; border-radius:16px; padding:18px; margin-bottom:12px; box-shadow:0 2px 8px rgba(0,0,0,.06); }
-  button { font:inherit; cursor:pointer; border:0; border-radius:12px; padding:14px; width:100%; background:var(--main); color:#fff; font-size:16px; }
-  button.ghost { background:#e9e9f7; color:var(--main); }
-  button.red { background:#e74c3c; }
-  button:disabled { opacity:.5; cursor:default; }
-  input[type=text], textarea { font:inherit; width:100%; padding:14px; border:2px solid #e5e5ee; border-radius:12px; font-size:18px; }
-  textarea { font-size:14px; height:90px; }
-  .team { display:flex; align-items:center; gap:12px; border:2px solid #e5e5ee; border-radius:14px; padding:16px; margin-bottom:10px; cursor:pointer; background:#fff; font-size:18px; }
-  .team.sel { border-color:var(--main); background:#f0f0ff; }
-  .team .no { background:var(--main); color:#fff; border-radius:50%; width:30px; height:30px; display:flex; align-items:center; justify-content:center; font-weight:700; flex:none; font-size:15px; }
-  .msg { text-align:center; padding:30px 10px; font-size:17px; line-height:1.7; }
-  .small { font-size:13px; color:var(--sub); text-align:center; margin-top:8px; }
-  .err { color:#c0392b; text-align:center; font-size:14px; margin-top:10px; }
-  .bar { height:26px; background:#e9e9f7; border-radius:13px; overflow:hidden; margin:4px 0 12px; }
-  .bar > div { height:100%; background:var(--main); transition:width .5s; }
-  .row { display:flex; justify-content:space-between; font-size:16px; }
+  body { margin:0; font-family:var(--body); color:#fff; background:var(--deep); word-break:keep-all; }
+  button { font:inherit; cursor:pointer; border:0; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline:3px solid #fff; outline-offset:3px; }
   .hidden { display:none !important; }
-  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .sw { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #eee; font-size:15px; }
-  .sw button { width:auto; padding:8px 16px; font-size:14px; }
-  /* 스크린 화면 */
-  .screen { display:grid; grid-template-columns:1fr 1.2fr; gap:28px; align-items:center; min-height:80vh; }
-  .screen h2 { font-size:34px; margin:0 0 14px; text-align:center; }
-  .screen .big .row { font-size:26px; }
-  .screen .big .bar { height:38px; border-radius:19px; }
-  .qrbox { text-align:center; }
-  .qrbox canvas { max-width:100%; }
-  .qrnote { font-size:24px; margin-top:10px; }
-  @media (max-width:800px){ .screen { grid-template-columns:1fr; } }
+
+  /* ---------- 투표 화면 ---------- */
+  #voter { min-height:100vh; min-height:100dvh; max-width:520px; margin:0 auto; padding:26px 18px 0; display:flex; flex-direction:column; position:relative; }
+  body.m-vote { background:linear-gradient(180deg,var(--blue) 0,var(--deep) 46%,var(--night) 100%) fixed; }
+  /* 무대 조명 */
+  body.m-vote::before { content:""; position:fixed; inset:0; pointer-events:none;
+    background:conic-gradient(from 152deg at 8% -6%, transparent 0 4deg, rgba(255,255,255,.17) 9deg, transparent 17deg 360deg),
+               conic-gradient(from 190deg at 92% -6%, transparent 0 4deg, rgba(255,255,255,.17) 9deg, transparent 17deg 360deg); }
+  .vtitle { font-family:var(--display); font-weight:400; line-height:.98; margin:0; letter-spacing:-.01em; }
+  .vtitle span { display:block; }
+  .vtitle .a { font-size:clamp(25px,7.6vw,38px); }
+  .vtitle .b { font-size:clamp(56px,17.6vw,88px); color:var(--amber); margin-top:4px; }
+  #vForm { flex:1; display:flex; flex-direction:column; }
+  .lead { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:16px 0 8px; font-size:16px; font-weight:600; }
+  #vTimer { font-family:var(--display); font-size:26px; font-variant-numeric:tabular-nums; }
+  .tbar { height:4px; background:rgba(255,255,255,.22); border-radius:2px; overflow:hidden; }
+  .tbar i { display:block; height:100%; width:100%; background:#fff; transform-origin:left; transition:transform 1s linear; }
+  #teamList { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0; }
+  .team { position:relative; text-align:left; color:var(--night); background:linear-gradient(170deg,var(--amber),var(--orange)); border-radius:10px; padding:12px 14px 13px; min-height:132px; display:flex; flex-direction:column; justify-content:space-between; transition:background .25s, color .25s, box-shadow .25s; -webkit-tap-highlight-color:transparent; }
+  .team .n { font-family:var(--display); font-size:66px; line-height:.84; display:flex; align-items:baseline; }
+  .team .n small { font-size:25px; margin-left:3px; }
+  .team .s { font-size:13px; font-weight:700; line-height:1.35; }
+  #teamList.picked .team { background:rgba(4,18,84,.62); color:#a9c2ff; }
+  #teamList.picked .team.sel { background:linear-gradient(170deg,#ffc53d,var(--orange)); color:var(--night); box-shadow:0 0 0 3px #fff, 0 0 44px rgba(255,168,0,.65); }
+  .votebar { position:sticky; bottom:0; margin:auto -18px 0; padding:12px 18px calc(16px + env(safe-area-inset-bottom)); background:linear-gradient(180deg,transparent,var(--night) 34%); }
+  .cta { width:100%; font-family:var(--display); font-size:24px; padding:17px; border-radius:10px; background:#fff; color:var(--deep); }
+  .cta:disabled { background:rgba(255,255,255,.16); color:#c3d4ff; cursor:default; }
+  .hint { text-align:center; font-size:13px; color:#c3d4ff; margin-top:10px; }
+  #vErr { color:#ffd9a0; font-weight:700; font-size:14px; text-align:center; }
+  #vErr:not(:empty) { margin-bottom:10px; }
+  #idBox { margin-top:16px; font-weight:700; }
+  #idInput { font:inherit; font-size:18px; width:100%; margin-top:8px; padding:14px; border:0; border-radius:10px; color:var(--night); }
+  #vMsg { flex:1; display:flex; flex-direction:column; justify-content:center; padding-bottom:18vh; font-size:17px; line-height:1.6; font-weight:500; }
+  #vMsg b { display:block; font-family:var(--display); font-weight:400; font-size:38px; line-height:1.15; margin-bottom:12px; }
+  /* 투표 완료: 화면 전체에 조명이 켜져요 */
+  body.done { background:linear-gradient(170deg,#ffc02e,var(--orange)) fixed; color:var(--night); }
+  body.done .vtitle .b { color:#fff; }
+  #vMsg .bignum { font-family:var(--display); font-size:min(62vw,300px); line-height:.8; color:#fff; margin:0 0 22px -6px; }
+  body.done #vMsg { padding-bottom:6vh; }
+  body.done #vMsg .bignum { animation:on .5s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes on { from { transform:scale(.6); opacity:0; } }
+  dialog { border:0; padding:26px 20px calc(20px + env(safe-area-inset-bottom)); margin:auto auto 0; width:100%; max-width:520px; border-radius:18px 18px 0 0; background:#fff; color:var(--night); }
+  dialog::backdrop { background:rgba(3,12,60,.72); }
+  dialog h2 { font-family:var(--display); font-weight:400; font-size:34px; margin:0 0 6px; }
+  dialog p { margin:0 0 20px; font-size:15px; }
+  dialog .two { display:grid; grid-template-columns:1fr 1.7fr; gap:10px; }
+  dialog .cta { background:linear-gradient(170deg,var(--amber),var(--orange)); color:var(--night); }
+  dialog .cta.back { font-size:19px; white-space:nowrap; padding-inline:6px; background:#e6edff; color:var(--deep); }
+
+  /* ---------- 관리자 화면 ---------- */
+  body.m-admin { background:var(--cream); color:#10205c; }
+  #admin, #sLogin { max-width:520px; margin:0 auto; padding:26px 18px 60px; }
+  #admin h1 { font-family:var(--display); font-weight:400; font-size:34px; margin:0 0 16px; color:var(--deep); }
+  .card { background:#fff; color:#10205c; border-radius:12px; padding:18px; margin-bottom:12px; }
+  .card h2 { font-size:16px; margin:0 0 10px; }
+  .card button, #btnAdminLogout { width:100%; padding:14px; border-radius:10px; background:var(--blue); color:#fff; font-weight:700; }
+  .card button.ghost, #btnAdminLogout { background:#e6edff; color:var(--deep); }
+  .card button.red { background:#c9301c; }
+  .card textarea { font:inherit; font-size:14px; width:100%; height:90px; padding:12px; border:2px solid #cfdcff; border-radius:10px; }
+  #aStatus { font-size:20px; font-weight:800; text-align:center; margin-bottom:14px; font-variant-numeric:tabular-nums; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+  .sw { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 0; }
+  .card .sw button { width:auto; padding:10px 18px; }
+  .small { font-size:13px; color:#4d5a8c; text-align:center; margin-top:8px; line-height:1.5; }
+  .err { color:#c9301c; text-align:center; font-size:14px; margin-top:10px; }
+  .msg { text-align:center; padding:14px 0 18px; }
+  .row { display:flex; justify-content:space-between; font-variant-numeric:tabular-nums; }
+  .bar { height:18px; background:#e6edff; border-radius:5px; overflow:hidden; margin:4px 0 12px; }
+  .bar > div { height:100%; background:linear-gradient(90deg,var(--amber),var(--orange)); transition:width .5s; }
+  summary { cursor:pointer; font-weight:700; }
+  details > *:not(summary) { margin-top:12px; }
+
+  /* ---------- 강당 스크린 ---------- */
+  body.m-screen { background:var(--night); overflow:hidden; }
+  body.m-screen:has(#sLogin:not(.hidden)) { overflow:auto; }
+  #sMain { position:fixed; inset:0; background:
+      conic-gradient(from 148deg at 14% -8%, transparent 0 5deg, rgba(120,170,255,.34) 13deg, transparent 23deg 360deg),
+      conic-gradient(from 186deg at 88% -8%, transparent 0 5deg, rgba(120,170,255,.34) 13deg, transparent 23deg 360deg),
+      linear-gradient(180deg,#1a5cf0 0,var(--deep) 46%,var(--night) 82%); }
+  #crowd { position:absolute; left:0; right:0; bottom:0; width:100%; height:42vh; }
+  .stage { position:absolute; inset:0 0 25vh 0; padding:5.5vh 5vw 0; display:flex; align-items:center; justify-content:space-between; gap:4vw; }
+  .stxt { min-width:0; }
+  .stitle { font-family:var(--display); font-weight:400; margin:0; line-height:.98; }
+  .stitle span { display:block; white-space:nowrap; }
+  .stitle .a { font-size:min(3.6vw,6.6vh); }
+  .stitle .b { font-size:min(9.4vw,17vh); color:var(--amber); margin-top:.6vh; }
+  #sTimer { font-family:var(--display); font-size:min(12vw,21vh); line-height:1; font-variant-numeric:tabular-nums; margin-top:3vh; }
+  #sTimer.last { color:var(--amber); }
+  #sNote { font-size:min(2.3vw,4.1vh); font-weight:700; line-height:1.4; margin-top:1vh; }
+  #sNote b { font-family:var(--display); font-weight:400; font-size:1.5em; color:var(--amber); font-variant-numeric:tabular-nums; }
+  #sNote .bigline { display:block; font-family:var(--display); font-weight:400; font-size:min(5.4vw,9.6vh); line-height:1.15; margin-top:3vh; }
+  #sQrBox { flex:none; background:#fff; color:var(--night); border-radius:1.6vh; padding:1.6vh 1.6vh 2vh; text-align:center; }
+  #qrCanvas { display:block; width:min(31vw,50vh) !important; height:auto !important; }
+  #sQrBox p { font-family:var(--display); font-size:min(2.3vw,4vh); margin:.6vh 0 0; }
+  @media (prefers-reduced-motion:reduce) { *, *::before { animation:none !important; transition:none !important; } }
 </style>
 </head>
 <body>
 
-<!-- ========== 학생 투표 화면 ========== -->
-<div id="voter" class="wrap hidden">
-  <h1>🎉 배정고 1학년 반별 대항전</h1>
-  <div class="sub">가장 멋진 무대에 한 표를 눌러 주세요!</div>
-
-  <div id="vMsg" class="card msg hidden"></div>
-
+<!-- ========== 투표 화면 ========== -->
+<main id="voter" class="hidden">
+  <h1 class="vtitle"><span class="a">배정고 1학년</span><span class="b">반별 대항전</span></h1>
+  <div id="vMsg" class="hidden" aria-live="polite"></div>
   <div id="vForm" class="hidden">
-    <div id="vTimer" class="small" style="font-size:18px;font-weight:700;color:#5b5bd6;margin:0 0 12px;"></div>
-    <div id="idBox" class="card hidden">
-      <div style="margin-bottom:8px;font-weight:700;">학번을 입력해 주세요</div>
-      <input id="idInput" type="text" inputmode="text" autocomplete="off" placeholder="예: 10101">
-    </div>
+    <div class="lead"><span>최고의 무대를 골라 주세요</span><span id="vTimer"></span></div>
+    <div class="tbar"><i id="vBar"></i></div>
+    <div id="idBox" class="hidden"><label for="idInput">학번을 입력해 주세요</label>
+      <input id="idInput" type="text" autocomplete="off" placeholder="예: 10101"></div>
     <div id="teamList"></div>
-    <button id="btnVote" disabled>투표하기</button>
-    <div class="small">투표는 한 번만 할 수 있고, 제출 후에는 바꿀 수 없어요.</div>
-    <div id="vErr" class="err"></div>
+    <div class="votebar">
+      <div id="vErr" role="alert"></div>
+      <button id="btnVote" class="cta" disabled>반을 골라 주세요</button>
+      <div class="hint">한 번만 투표할 수 있어요</div>
+    </div>
   </div>
-</div>
+  <dialog id="dlg">
+    <h2 id="dlgTitle"></h2><p>투표하고 나면 바꿀 수 없어요.</p>
+    <div class="two"><button class="cta back" id="dlgNo">다시 고르기</button><button class="cta" id="dlgYes">투표하기</button></div>
+  </dialog>
+</main>
 
 <!-- ========== 관리자 화면 ========== -->
-<div id="admin" class="wrap hidden">
-  <h1>🛠 투표 관리자</h1>
+<div id="admin" class="hidden">
+  <h1>투표 관리자</h1>
   <div id="aLogin" class="card hidden">
     <div class="msg">관리자 구글 계정으로 로그인해 주세요.</div>
     <button id="btnAdminLogin">구글 로그인</button>
     <div id="aErr" class="err"></div>
   </div>
-
   <div id="aMain" class="hidden">
     <div class="card">
-      <div id="aStatus" style="font-size:18px; text-align:center; margin-bottom:12px;"></div>
-      <div class="grid2">
-        <button id="btnOpen">▶ 투표 열기</button>
-        <button id="btnClose" class="red">■ 투표 마감</button>
-      </div>
-      <div class="small">투표를 열 때마다 입장코드(QR)가 새로 만들어지고, 5분 뒤 자동으로 마감돼요.</div>
+      <div id="aStatus"></div>
+      <div class="grid2"><button id="btnOpen">투표 열기</button><button id="btnClose" class="red">투표 마감</button></div>
+      <button id="btnScreen" class="ghost">강당 스크린 열기</button>
+      <div class="small">투표를 열면 QR이 새로 만들어지고, 5분 뒤 자동으로 마감돼요.</div>
     </div>
-
     <div class="card">
-      <div class="sw"><span>📺 스크린 화면 (QR + 실시간 결과)</span><button id="btnScreen">열기</button></div>
+      <h2>현재 득표 (관리자에게만 보여요)</h2>
+      <div id="aResult"></div><div class="small" id="aTotal"></div>
+    </div>
+    <details class="card"><summary>학번 확인 설정 (지금은 안 써요)</summary>
       <div class="sw"><span>학번 확인 <b id="swIdState"></b></span><button id="btnSwId" class="ghost">전환</button></div>
-    </div>
-
-    <div class="card">
-      <div style="font-weight:700; margin-bottom:8px;">📊 현재 득표</div>
-      <div id="aResult"></div>
-      <div class="small" id="aTotal"></div>
-    </div>
-
-    <div class="card">
-      <div style="font-weight:700; margin-bottom:8px;">📋 학번 명단 (학번 확인을 켤 때 필요)</div>
-      <textarea id="rosterText" placeholder="학번을 붙여넣으세요 (줄바꿈, 띄어쓰기, 쉼표로 구분)"></textarea>
-      <div class="grid2" style="margin-top:8px;">
-        <button id="btnRoster" class="ghost">학생 명단 등록</button>
-        <button id="btnTeachers" class="ghost">교사 T01~T<span id="tCnt"></span> 등록</button>
-      </div>
-      <button id="btnRosterCount" class="ghost" style="margin-top:8px;">등록된 인원 확인</button>
+      <textarea id="rosterText" aria-label="학번 명단" placeholder="학번을 붙여넣으세요 (줄바꿈, 띄어쓰기, 쉼표로 구분)"></textarea>
+      <div class="grid2"><button id="btnRoster" class="ghost">학생 명단 등록</button><button id="btnTeachers" class="ghost">교사 T01~T<span id="tCnt"></span> 등록</button></div>
+      <button id="btnRosterCount" class="ghost">등록된 인원 확인</button>
       <div class="small" id="rosterInfo"></div>
-    </div>
-
+    </details>
     <div class="card">
-      <button id="btnReset" class="red">모든 투표 기록 초기화 (리허설 후 사용)</button>
-      <div class="small">득표와 투표 기록이 모두 지워지고 투표는 마감 상태가 돼요.</div>
+      <button id="btnReset" class="red">모든 투표 기록 초기화</button>
+      <div class="small">리허설이 끝나면 꼭 눌러 주세요. 득표가 모두 지워져요.</div>
     </div>
-    <div style="text-align:center;"><button id="btnAdminLogout" class="ghost" style="width:auto;padding:8px 18px;font-size:14px;">로그아웃</button></div>
+    <button id="btnAdminLogout">로그아웃</button>
   </div>
 </div>
 
-<!-- ========== 스크린 화면 ========== -->
-<div id="screen" class="wrap wide hidden">
-  <div id="sLogin" class="card hidden" style="max-width:480px;margin:40px auto;">
+<!-- ========== 강당 스크린 ========== -->
+<div id="screen" class="hidden">
+  <div id="sLogin" class="hidden"><div class="card">
     <div class="msg">관리자 구글 계정으로 로그인해 주세요.</div>
     <button id="btnScreenLogin">구글 로그인</button>
-  </div>
-  <div id="sMain" class="screen hidden">
-    <div id="sQrBox" class="qrbox hidden">
-      <h2>📱 QR을 찍고 투표하세요!</h2>
-      <canvas id="qrCanvas"></canvas>
-      <div class="qrnote" id="sTimer" style="font-size:44px;font-weight:700;"></div>
-      <div class="qrnote" id="sTotal"></div>
-    </div>
-    <div class="big" id="sRightBox">
-      <h2 id="sTitle">🎉 배정고 1학년 반별 대항전</h2>
-      <div id="sResult"></div>
+  </div></div>
+  <div id="sMain" class="hidden">
+    <canvas id="crowd" aria-hidden="true"></canvas>
+    <div class="stage">
+      <div class="stxt">
+        <h1 class="stitle"><span class="a">배정고 1학년</span><span class="b">반별 대항전</span></h1>
+        <div id="sTimer"></div>
+        <div id="sNote"></div>
+      </div>
+      <div id="sQrBox" class="hidden"><canvas id="qrCanvas"></canvas><p>QR 찍고 투표하기</p></div>
     </div>
   </div>
 </div>
@@ -151,6 +211,14 @@ const firebaseConfig = {
 };
 const ADMIN_EMAILS = ["bjt77@baejeong.hs.kr"];            // 관리자(쌤) 구글 이메일
 const TEAMS = ["1반", "2반", "3반", "4반", "5반", "6반"];
+const SONGS = [                                         // 투표 카드에 보이는 곡 이름 (반 순서대로)
+  ["What is Love?", "That That"],
+  ["BAD", "It's Me", "DADDY"],
+  ["에너제틱", "짧은 치마"],
+  ["Pretty Girl", "체포하겠어", "연애의 조건"],
+  ["Abracadabra"],
+  ["Trouble Maker", "Bombastic"]
+];
 const TEACHER_COUNT = 45;                               // 교사 번호 T01 ~ T45 (학번 확인을 켤 때만 사용)
 const VOTE_MINUTES = 5;                                 // 투표 시간(분) - 열고 나서 자동 마감
 /* ================================================= */
@@ -187,13 +255,14 @@ function renderBars(counts, targetId) {
   const rows = teamIds.map((t, i) => ({ name: TEAMS[i], n: counts[t] || 0 })).sort((a, b) => b.n - a.n);
   const max = Math.max(1, ...rows.map(r => r.n));
   $(targetId).innerHTML = rows.map((r, i) => `
-    <div class="row"><span>${i + 1}위 · ${r.name}</span><b>${r.n}표</b></div>
+    <div class="row"><span>${1 + rows.filter(x => x.n > r.n).length}위 ${r.name}</span><b>${r.n}표</b></div>
     <div class="bar"><div style="width:${(r.n / max) * 100}%"></div></div>`).join("");
   return rows.reduce((s, r) => s + r.n, 0);
 }
 
-/* ===================== 학생 투표 ===================== */
+/* ===================== 투표 ===================== */
 async function startVoter() {
+  document.body.classList.add("m-vote");
   show("voter");
   let deviceId = localStorage.getItem("deviceId");
   if (!deviceId) {
@@ -201,69 +270,86 @@ async function startVoter() {
     localStorage.setItem("deviceId", deviceId);
   }
   try { await signInAnonymously(auth); }
-  catch (e) { vMessage("접속에 문제가 생겼어요.<br>잠시 후 다시 시도해 주세요."); return; }
+  catch (e) { vMessage("<b>접속이 안 됐어요</b>인터넷 연결을 확인하고 QR을 다시 찍어 주세요."); return; }
 
-  let selected = null;
-  const renderTeams = () => {
-    const box = $("teamList"); box.innerHTML = "";
-    TEAMS.forEach((name, i) => {
-      const el = document.createElement("div");
-      el.className = "team" + (selected === teamIds[i] ? " sel" : "");
-      el.innerHTML = `<div class="no">${i + 1}</div><div>${name}</div>`;
-      el.onclick = () => { selected = teamIds[i]; $("btnVote").disabled = false; renderTeams(); };
-      box.appendChild(el);
-    });
+  let selected = null, sending = false;
+  const cards = TEAMS.map((name, i) => {
+    const el = document.createElement("button");
+    el.type = "button"; el.className = "team"; el.setAttribute("aria-pressed", "false");
+    el.innerHTML = `<span class="n">${i + 1}<small>반</small></span><span class="s">${SONGS[i].join("<br>")}</span>`;
+    el.onclick = () => { selected = teamIds[i]; update(); };
+    $("teamList").appendChild(el);
+    return el;
+  });
+  const teamName = id => TEAMS[teamIds.indexOf(id)];
+  const update = () => {
+    $("teamList").classList.toggle("picked", !!selected);
+    cards.forEach((el, i) => { const on = selected === teamIds[i]; el.classList.toggle("sel", on); el.setAttribute("aria-pressed", String(on)); });
+    $("btnVote").disabled = !selected || sending;
+    $("btnVote").textContent = sending ? "투표하는 중" : selected ? teamName(selected) + "에 투표하기" : "반을 골라 주세요";
+  };
+  const showDone = () => {
+    const i = teamIds.indexOf(localStorage.getItem("votedTeam"));
+    vMessage((i >= 0 ? `<div class="bignum">${i + 1}</div><b>${TEAMS[i]}에 투표했어요</b>` : "<b>투표했어요</b>") + "결과는 시상식에서 발표해요.", true);
   };
 
-  let formShown = false;
   const applyState = () => {
-    if (localStorage.getItem("votedRound") === String(status.round)) { formShown = false; vMessage("🎊 투표가 완료되었어요!<br>결과는 시상식에서 발표돼요."); return; }
+    if (localStorage.getItem("votedRound") === String(status.round)) { showDone(); return; }
     if (!isOpenNow()) {
-      formShown = false;
-      vMessage(status.open === true ? "⏰ 투표가 마감되었어요!<br>참여해 주셔서 고마워요 😊" : "지금은 투표 시간이 아니에요 ⏰<br>안내가 나오면 QR을 다시 찍어 주세요.");
+      if ($("dlg").open) $("dlg").close();
+      vMessage(status.open === true ? "<b>투표가 끝났어요</b>결과는 시상식에서 발표해요." : "<b>아직 투표 시간이 아니에요</b>무대가 모두 끝나면 스크린의 QR을 찍어 주세요.");
       return;
     }
-    if (!entryCode) { formShown = false; vMessage("무대 앞 스크린의 QR을 찍고 들어와 주세요 📱"); return; }
-    $("vTimer").textContent = "⏱ 남은 시간 " + fmtLeft();
-    if (!formShown) {
-      formShown = true;
-      show("vMsg", false); show("vForm");
-      show("idBox", status.checkStudentId === true);
-      renderTeams();
-    }
+    if (!entryCode) { vMessage("<b>QR을 찍어 주세요</b>강당 스크린에 있는 QR로 들어와야 투표할 수 있어요."); return; }
+    document.body.classList.remove("done"); vLast = "";
+    show("vMsg", false); show("vForm"); show("idBox", status.checkStudentId === true);
+    $("vTimer").textContent = fmtLeft();
+    $("vBar").style.transform = `scaleX(${Math.min(1, (endMs() - Date.now()) / (VOTE_MINUTES * 60000))})`;
   };
+  update();
   onSnapshot(statusRef, snap => {
     status = Object.assign({ open: false, round: 0, checkStudentId: false }, snap.exists() ? snap.data() : {});
-    formShown = false;
     applyState();
+    if (!window.__tick) window.__tick = setInterval(applyState, 1000);
   });
-  setInterval(applyState, 1000);
 
-  $("btnVote").onclick = async () => {
+  $("btnVote").onclick = () => {
     if (!selected) return;
     if (!isOpenNow()) { applyState(); return; }
     $("vErr").textContent = "";
-    let voterId = deviceId;
-    if (status.checkStudentId === true) {
-      voterId = $("idInput").value.trim().toUpperCase();
-      if (!/^[A-Z0-9]{2,12}$/.test(voterId)) { $("vErr").textContent = "학번을 정확히 입력해 주세요."; return; }
+    if (status.checkStudentId === true && !/^[A-Z0-9]{2,12}$/.test($("idInput").value.trim().toUpperCase())) {
+      $("vErr").textContent = "학번을 정확히 입력해 주세요."; return;
     }
-    const name = TEAMS[teamIds.indexOf(selected)];
-    if (!confirm(`「${name}」에 투표할까요?\n제출 후에는 바꿀 수 없어요.`)) return;
-    $("btnVote").disabled = true;
+    $("dlgTitle").textContent = teamName(selected) + "에 투표할까요?";
+    $("dlg").showModal();
+  };
+  $("dlgNo").onclick = () => $("dlg").close();
+  $("dlgYes").onclick = async () => {
+    $("dlg").close();
+    if (sending) return;
+    const team = selected;
+    const voterId = status.checkStudentId === true ? $("idInput").value.trim().toUpperCase() : deviceId;
+    sending = true; update();
     try {
-      await setDoc(doc(db, "votes", voterId), { team: selected, code: entryCode, at: serverTimestamp() });
+      await setDoc(doc(db, "votes", voterId), { team, code: entryCode, at: serverTimestamp() });
+      localStorage.setItem("votedTeam", team);
       localStorage.setItem("votedRound", String(status.round));
-      vMessage("🎊 투표가 완료되었어요!<br>결과는 시상식에서 발표돼요.");
+      showDone();
     } catch (e) {
       $("vErr").textContent = status.checkStudentId === true
-        ? "투표할 수 없어요. 학번을 확인하거나, 이미 투표했는지 확인해 주세요."
-        : "투표할 수 없어요. 이미 투표했거나 투표가 마감됐을 수 있어요.";
-      $("btnVote").disabled = false;
+        ? "투표가 안 됐어요. 학번이 맞는지, 이미 투표했는지 확인해 주세요."
+        : "투표가 안 됐어요. 이미 투표한 폰이거나, 예전 QR이에요. 스크린의 QR을 다시 찍어 주세요.";
     }
+    sending = false; update();
   };
 }
-function vMessage(html) { show("vForm", false); $("vMsg").innerHTML = html; show("vMsg", true); }
+let vLast = "";
+function vMessage(html, done = false) {
+  if (vLast === html) return;      // 같은 화면이면 다시 그리지 않음
+  vLast = html;
+  document.body.classList.toggle("done", done);
+  show("vForm", false); $("vMsg").innerHTML = html; show("vMsg", true);
+}
 
 /* ===================== 관리자 ===================== */
 function startAdmin() {
@@ -295,6 +381,7 @@ function startAdmin() {
   });
 
   $("btnOpen").onclick = async () => {
+    if (isOpenNow() && !confirm("지금 투표가 진행 중이에요. 다시 열면 QR과 시간이 새로 시작돼요. 다시 열까요?")) return;
     const code = String(Math.floor(100000 + Math.random() * 900000));
     await setDoc(secretRef, { code });
     const now = Date.now();
@@ -341,46 +428,105 @@ function startAdmin() {
   };
 }
 
-/* ===================== 스크린 ===================== */
+/* ===================== 스크린 (반별 득표는 절대 보여주지 않음) ===================== */
+/* 객석: 한 표가 들어올 때마다 응원봉이 하나씩 켜져요 */
+function makeCrowd(canvas) {
+  const ctx = canvas.getContext("2d");
+  const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const COLORS = ["#ffa800", "#ffc53d", "#ff7104", "#fff1cf"];
+  let W = 0, H = 0, people = [], order = [], lit = 0, ready = false, seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const glow = COLORS.map(c => {
+    const g = document.createElement("canvas"); g.width = g.height = 128;
+    const x = g.getContext("2d"), r = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    r.addColorStop(0, c); r.addColorStop(.25, c + "88"); r.addColorStop(1, c + "00");
+    x.fillStyle = r; x.fillRect(0, 0, 128, 128); return g;
+  });
+  const layout = () => {
+    const dpr = Math.min(1.5, devicePixelRatio || 1);
+    W = canvas.clientWidth; H = canvas.clientHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    seed = 7; people = [];
+    const rows = [66, 58, 50, 42, 34, 28, 22];                 // 총 300명, 앞줄일수록 크게
+    rows.forEach((n, r) => {
+      const t = r / (rows.length - 1), gap = W / n;
+      for (let i = 0; i < n; i++) people.push({
+        r, x: (i + .5 + (rnd() - .5) * .55) * gap, y: H * (.40 + .56 * Math.pow(t, 1.15)) + (rnd() - .5) * gap * .3,
+        s: gap * .36, c: Math.floor(rnd() * COLORS.length), p: rnd() * 6.28, side: rnd() < .5 ? -1 : 1, at: -1
+      });
+    });
+    order = people.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    for (let i = 0; i < Math.min(lit, order.length); i++) people[order[i]].at = 0;
+  };
+  const frame = now => {
+    ctx.clearRect(0, 0, W, H);
+    people.forEach(p => {
+      const on = p.at >= 0, s = p.s, a = on ? (still ? .15 : Math.sin(now / 620 + p.p * .35) * .3) : 0;
+      if (on) {
+        const age = p.at ? (now - p.at) / 900 : 1, burst = age < 1 ? 1 + (1 - age) * 2.6 : 1;
+        const hx = p.x + p.side * s * .95, hy = p.y - s * .5, len = s * 2.1;
+        const tx = hx + Math.sin(a) * len, ty = hy - Math.cos(a) * len, mx = (hx + tx * 2) / 3, my = (hy + ty * 2) / 3, g = s * 4.6 * burst;
+        ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = .75;
+        ctx.drawImage(glow[p.c], mx - g / 2, my - g / 2, g, g);
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#030d42"; ctx.lineWidth = s * .42; ctx.beginPath(); ctx.moveTo(p.x + p.side * s * .7, p.y + s * 1.6); ctx.lineTo(hx, hy); ctx.stroke();
+        ctx.strokeStyle = COLORS[p.c]; ctx.lineWidth = s * .4; ctx.beginPath(); ctx.moveTo(hx + (tx - hx) * .3, hy + (ty - hy) * .3); ctx.lineTo(tx, ty); ctx.stroke();
+      }
+      ctx.fillStyle = `rgb(${12 - p.r * 1.4},${40 - p.r * 4.4},${138 - p.r * 13})`;
+      ctx.beginPath(); ctx.arc(p.x, p.y, s * .62, 0, 6.29); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(p.x, p.y + s * 2, s * 1.15, s * 1.45, 0, 0, 6.29); ctx.fill();
+    });
+  };
+  const loop = now => { if (canvas.clientWidth && (canvas.clientWidth !== W || canvas.clientHeight !== H)) layout(); if (W) frame(now); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+  return n => {
+    const now = performance.now();
+    for (let i = 0; i < order.length; i++) {
+      const p = people[order[i]];
+      if (i < n && p.at < 0) p.at = ready ? now : 0;
+      if (i >= n) p.at = -1;
+    }
+    lit = n; ready = true;
+  };
+}
+
 function startScreen() {
+  document.body.classList.add("m-screen");
   show("screen");
   $("btnScreenLogin").onclick = () => adminLogin(null);
-  let code = "", counts = null, total = 0;
+  let code = "", total = 0, qrCode = "", lightUp = null;
   const draw = () => {
-    const showBars = false; // 학생에게 보이는 화면에는 반별 득표를 절대 보여주지 않음
-    show("sQrBox", isOpenNow());
-    $("sRightBox").style.visibility = "visible";
-    if (isOpenNow() && code) {
-      const url = baseUrl + "?c=" + code;
-      QRCode.toCanvas($("qrCanvas"), url, { width: 460, margin: 1 });
+    const open = isOpenNow();
+    show("sQrBox", open && !!code); show("sTimer", open);
+    if (open && code && qrCode !== code) { qrCode = code; QRCode.toCanvas($("qrCanvas"), baseUrl + "?c=" + code, { width: 720, margin: 2 }); }
+    if (open) {
+      $("sTimer").textContent = fmtLeft();
+      $("sTimer").classList.toggle("last", endMs() - Date.now() < 30000);
+      $("sNote").innerHTML = `지금까지 <b>${total}</b>명이 투표했어요`;
+    } else {
+      $("sNote").innerHTML = status.open === true || total > 0
+        ? `<span class="bigline">투표가 끝났어요</span>결과는 시상식에서 발표해요`
+        : `<span class="bigline">잠시 후 투표가 시작돼요</span>휴대폰을 준비해 주세요`;
     }
-    $("sTotal").textContent = "현재 " + total + "명 참여";
-    if (showBars && counts) { renderBars(counts, "sResult"); $("sTitle").textContent = "🏆 실시간 득표 현황"; }
-    else { $("sResult").innerHTML = `<div class="msg" style="font-size:28px;">${isOpenNow() ? "투표가 진행되고 있어요! 🗳️<br>QR을 찍고 참여해 주세요" : "결과는 투표가 끝난 뒤<br>발표해요! 🎉"}</div>`; $("sTitle").textContent = "🎉 배정고 1학년 반별 대항전"; }
   };
-  let lastOpen = null;
-  setInterval(() => {
-    const o = isOpenNow();
-    if (o) $("sTimer").textContent = "⏱ 남은 시간 " + fmtLeft();
-    if (o !== lastOpen) { lastOpen = o; draw(); }
-  }, 1000);
   onAuthStateChanged(auth, u => {
     if (!isAdminUser(u)) { show("sMain", false); show("sLogin"); return; }
     show("sLogin", false); show("sMain");
+    if (lightUp) return;
+    lightUp = makeCrowd($("crowd"));
     onSnapshot(statusRef, snap => {
-      status = Object.assign({ open: false, round: 0, checkStudentId: false, showResults: false }, snap.exists() ? snap.data() : {});
+      status = Object.assign({ open: false, round: 0, checkStudentId: false }, snap.exists() ? snap.data() : {});
       draw();
     });
     onSnapshot(secretRef, snap => { code = snap.exists() ? snap.data().code : ""; draw(); });
-    onSnapshot(collection(db, "votes"), snap => {
-      counts = tally(snap);
-      total = Object.values(counts).reduce((s, n) => s + n, 0);
-      draw();
-    });
+    onSnapshot(collection(db, "votes"), snap => { total = snap.size; lightUp(total); draw(); });
+    setInterval(draw, 500);
   });
 }
 
-if (mode === "admin") startAdmin();
+if (mode === "admin") { document.body.classList.add("m-admin"); startAdmin(); }
 else if (mode === "screen") startScreen();
 else startVoter();
 </script>
