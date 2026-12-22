@@ -226,7 +226,7 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInAnonymously, signOut, onAuthStateChanged }
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, setDoc, writeBatch, serverTimestamp, Timestamp, onSnapshot, collection, getDocs }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -299,8 +299,7 @@ async function startVoter() {
     deviceId = "D_" + Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b => b.toString(16).padStart(2, "0")).join("");
     localStorage.setItem("deviceId", deviceId);
   }
-  try { await signInAnonymously(auth); }
-  catch (e) { vMessage("<b>접속이 안 됐어요</b>인터넷 연결을 확인하고 QR을 다시 찍어 주세요."); return; }
+  vMessage("<b>접속하는 중이에요</b>잠시만 기다려 주세요.");
 
   let selected = null, sending = false;
   const cards = TEAMS.map((name, i) => {
@@ -338,6 +337,10 @@ async function startVoter() {
   };
   update();
   onSnapshot(statusRef, snap => {
+    if (snap.metadata?.fromCache && !snap.exists()) {      // 아직 서버와 연결되지 않음
+      vMessage("<b>연결이 느려요</b>화면을 닫지 말고 잠시만 기다려 주세요. 계속 이러면 와이파이를 끄고 데이터로 접속해 주세요.");
+      return;
+    }
     status = Object.assign({ open: false, round: 0, checkStudentId: false }, snap.exists() ? snap.data() : {});
     applyState();
     if (!window.__tick) window.__tick = setInterval(applyState, 1000);
@@ -360,16 +363,19 @@ async function startVoter() {
     const team = selected;
     const voterId = status.checkStudentId === true ? $("idInput").value.trim().toUpperCase() : deviceId;
     sending = true; update();
+    const slow = setTimeout(() => { $("vErr").textContent = "연결이 느려요. 화면을 닫지 말고 기다려 주세요."; }, 5000);
     try {
       await setDoc(doc(db, "votes", voterId), { team, code: entryCode, at: serverTimestamp() });
       localStorage.setItem("votedTeam", team);
       localStorage.setItem("votedRound", String(status.round));
+      $("vErr").textContent = "";
       showDone();
     } catch (e) {
       $("vErr").textContent = status.checkStudentId === true
         ? "투표가 안 됐어요. 학번이 맞는지, 이미 투표했는지 확인해 주세요."
         : "투표가 안 됐어요. 이미 투표한 폰이거나, 예전 QR이에요. 스크린의 QR을 다시 찍어 주세요.";
     }
+    clearTimeout(slow);
     sending = false; update();
   };
 }
