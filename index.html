@@ -153,7 +153,33 @@
   #sQrBox { flex:none; background:#fff; color:var(--night); border-radius:1.6vh; padding:1.6vh 1.6vh 2vh; text-align:center; }
   #qrCanvas { display:block; width:min(31vw,50vh) !important; height:auto !important; }
   #sQrBox p { font-family:var(--display); font-size:min(2.3vw,4vh); margin:.6vh 0 0; }
+  /* 반 사진: 이 컴퓨터 안에서만 불러오고, 인터넷으로 보내지 않아요 */
+  #sPic { display:none; }
+  @media (min-aspect-ratio:6/5) {
+    .pics .stage { inset:0; padding:3.5vh 4vw 0; display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto auto 57vh; align-content:start; gap:0 3vh; }
+    .pics .stxt { display:contents; }
+    .pics .stitle { grid-row:1 / 3; align-self:center; }
+    .pics .stitle .a { font-size:min(2.6vw,4.2vh); } .pics .stitle .b { font-size:min(6.2vw,10.5vh); }
+    .pics #sTimer { font-size:13vh; margin:0; text-align:center; line-height:.95; }
+    .pics #sNote { font-size:3vh; margin:0 0 1.8vh; text-align:center; white-space:nowrap; line-height:1.2; }
+    .pics #sQrBox { height:57vh; padding:1.4vh; }
+    .pics #qrCanvas { width:48vh !important; }
+    .pics #sPic { display:block; position:relative; grid-column:1; grid-row:3; align-self:start; height:68vh; overflow:hidden; border-radius:1.6vh; background:linear-gradient(160deg,#0d3cc9,#030b3a); }
+    .pics #sQrBox { grid-column:2; grid-row:3; }
+  }
+  #sPic .slide { position:absolute; inset:0; opacity:0; transition:opacity .7s; }
+  #sPic .slide.on { opacity:1; }
+  #sPic img { width:100%; height:57vh; object-fit:cover; object-position:50% 80%; display:block; }
+  #sPic .cap { position:absolute; left:0; right:0; bottom:0; height:11vh; padding:0 3vh; display:flex; align-items:center; gap:2.4vh; background:#030b3a; }
+  #sPic .cap b { font-family:var(--display); font-weight:400; font-size:7.6vh; line-height:1; color:var(--amber); white-space:nowrap; }
+  #sPic .cap span { font-size:2.9vh; font-weight:700; }
+  #sPic .noimg { position:absolute; inset:0 0 11vh; display:grid; place-items:center; font-family:var(--display); font-size:34vh; color:rgba(255,255,255,.16); }
+  #picBar { position:absolute; right:2vw; bottom:2.5vh; display:flex; align-items:center; gap:10px; padding:10px 12px 10px 18px; border-radius:12px; background:rgba(3,11,58,.92); font-size:16px; font-weight:600; transition:opacity .3s; }
+  #picBar.idle { opacity:0; pointer-events:none; }
+  #picBar button { background:#fff; color:var(--deep); font-weight:700; padding:10px 16px; border-radius:8px; }
+  #picBar #picDel { background:rgba(255,255,255,.16); color:#fff; }
   @media (max-aspect-ratio:1/1) {
+    #picBar { display:none; }
     .stage { flex-direction:column; justify-content:center; text-align:center; gap:3vh; inset:0 0 25vh 0; padding:2vh 5vw; }
     .stitle .a { font-size:7vw; } .stitle .b { font-size:13.4vw; }
     #sTimer { font-size:21vw; margin-top:1.5vh; } #sNote { font-size:4.8vw; margin-top:.5vh; } #sNote .bigline { font-size:10vw; } #sNote .pin { font-size:23vw; }
@@ -242,7 +268,13 @@
         <div id="sTimer"></div>
         <div id="sNote"></div>
       </div>
+      <div id="sPic"></div>
       <div id="sQrBox" class="hidden"><canvas id="qrCanvas"></canvas><p>QR 찍고 투표하기</p></div>
+    </div>
+    <div id="picBar">
+      <span id="picInfo"></span>
+      <button id="picPick">반 사진 고르기</button><button id="picDel" class="hidden">사진 지우기</button>
+      <input id="picFile" type="file" accept="image/*" multiple class="hidden">
     </div>
   </div>
 </div>
@@ -645,11 +677,82 @@ function makeCrowd(canvas) {
   return n => { votes = n; if (people.length) light(ready); ready = true; };
 }
 
+/* 반 사진 슬라이드. 사진은 이 컴퓨터의 브라우저에만 저장돼요 (업로드 없음) */
+function makePhotos(onChange) {
+  const pics = {};                                    // { 반 번호: Blob }
+  let slides = [], at = 0, timer = null;
+  const store = (mode, fn) => new Promise((ok, no) => {
+    const r = indexedDB.open("festival-photos", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("p");
+    r.onerror = no;
+    r.onsuccess = () => { const t = r.result.transaction("p", mode), q = fn(t.objectStore("p")); t.oncomplete = () => { r.result.close(); ok(q && q.result); }; t.onerror = no; };
+  });
+  const count = () => Object.keys(pics).length;
+  const info = msg => {
+    const missing = TEAMS.filter((_, i) => !pics[i + 1]);
+    $("picInfo").textContent = msg || (!count() ? "투표 중에 반 사진을 보여줄 수 있어요" : missing.length ? missing.join(", ") + " 사진이 없어요" : "여섯 반 사진 준비 완료");
+    show("picDel", count() > 0);
+  };
+  const build = () => {
+    slides.forEach(x => x.url && URL.revokeObjectURL(x.url));
+    $("sPic").innerHTML = "";
+    slides = !count() ? [] : TEAMS.map((name, i) => {     // 사진이 없는 반도 같은 시간만큼 숫자로 보여줘요
+      const el = document.createElement("div"), blob = pics[i + 1], url = blob && URL.createObjectURL(blob);
+      el.className = "slide";
+      el.innerHTML = (url ? `<img alt="" src="${url}">` : `<div class="noimg">${i + 1}</div>`) + `<div class="cap"><b>${name}</b><span>${SONGS[i].join(", ")}</span></div>`;
+      $("sPic").appendChild(el);
+      return { el, url };
+    });
+    at = 0; if (slides.length) slides[0].el.classList.add("on");
+    clearInterval(timer);
+    timer = setInterval(() => { if (!slides.length) return; slides[at].el.classList.remove("on"); at = (at + 1) % slides.length; slides[at].el.classList.add("on"); }, 5000);
+    info(); onChange();
+  };
+  const shrink = async file => {
+    const bmp = await createImageBitmap(file), k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
+    return new Promise(ok => c.toBlob(ok, "image/jpeg", .88));
+  };
+  $("picPick").onclick = () => $("picFile").click();
+  $("picFile").onchange = async e => {
+    const files = [...e.target.files]; e.target.value = "";
+    if (!files.length) return;
+    const bad = [];
+    for (const f of files) {
+      info(`사진을 불러오는 중이에요 (${files.indexOf(f) + 1}/${files.length})`);
+      const m = f.name.match(/([1-6])\s*반/) || f.name.match(/^([1-6])\D/);
+      try {
+        if (!m) throw 0;
+        const b = await shrink(f); pics[m[1]] = b;
+        await store("readwrite", o => o.put(b, m[1])).catch(() => {});
+      } catch (err) { bad.push(f.name); }
+    }
+    build();
+    if (bad.length) info(bad.join(", ") + " 은 못 불러왔어요. 파일 이름을 1반.jpg처럼 바꿔 주세요");
+  };
+  $("picDel").onclick = async () => {
+    if (!confirm("이 컴퓨터에 저장된 반 사진을 지울까요?")) return;
+    Object.keys(pics).forEach(k => delete pics[k]);
+    await store("readwrite", o => { o.clear(); }).catch(() => {});
+    build();
+  };
+  let hide = null;                                      // 마우스를 안 움직이면 버튼이 사라져요
+  const wake = () => { $("picBar").classList.remove("idle"); clearTimeout(hide); hide = setTimeout(() => $("picBar").classList.add("idle"), 4000); };
+  addEventListener("mousemove", wake); wake();
+  (async () => {
+    for (let n = 1; n <= TEAMS.length; n++) { const b = await store("readonly", o => o.get(String(n))).catch(() => null); if (b) pics[n] = b; }
+    build();
+  })();
+  return () => count() > 0;
+}
+
 function startScreen() {
   document.body.classList.add("m-screen");
   show("screen");
-  let code = "", total = 0, qrCode = "", lightUp = null, pin = "";
+  let code = "", total = 0, qrCode = "", lightUp = null, pin = "", hasPics = () => false;
   const draw = () => {
+    $("sMain").classList.toggle("pics", !pin && !!code && isOpenNow() && hasPics());
     if (pin) {
       show("sQrBox", false); show("sTimer", false);
       $("sNote").innerHTML = `<span class="pin">${pin.slice(0, 3)} ${pin.slice(3)}</span>선생님 폰의 투표 관리자 화면에<br>이 번호를 입력해 주세요`;
@@ -682,6 +785,7 @@ function startScreen() {
     if (lightUp) return;
     show("sMain");
     lightUp = makeCrowd($("crowd"));
+    hasPics = makePhotos(() => draw());
     if (isAdminUser(u)) onSnapshot(secretRef, snap => { code = (snap.exists() && snap.data().code) || ""; draw(); });
     else pairScreen();
     onSnapshot(statusRef, snap => {
