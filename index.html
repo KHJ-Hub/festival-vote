@@ -164,16 +164,19 @@
     .pics #sNote { font-size:3vh; margin:0 0 1.8vh; text-align:center; white-space:nowrap; line-height:1.2; }
     .pics #sQrBox { height:57vh; padding:1.4vh; }
     .pics #qrCanvas { width:48vh !important; }
-    .pics #sPic { display:block; position:relative; grid-column:1; grid-row:3; align-self:start; height:68vh; overflow:hidden; border-radius:1.6vh; background:linear-gradient(160deg,#0d3cc9,#030b3a); }
+    .pics #sPic { display:grid; grid-template:repeat(2,minmax(0,1fr)) / repeat(3,minmax(0,1fr)); gap:1.4vh; grid-column:1; grid-row:3; align-self:start; height:75vh; }
     .pics #sQrBox { grid-column:2; grid-row:3; }
   }
-  #sPic .slide { position:absolute; inset:0; opacity:0; transition:opacity .7s; }
-  #sPic .slide.on { opacity:1; }
-  #sPic img { width:100%; height:57vh; object-fit:cover; object-position:50% 80%; display:block; }
-  #sPic .cap { position:absolute; left:0; right:0; bottom:0; height:11vh; padding:0 3vh; display:flex; align-items:center; gap:2.4vh; background:#030b3a; }
-  #sPic .cap b { font-family:var(--display); font-weight:400; font-size:7.6vh; line-height:1; color:var(--amber); white-space:nowrap; }
-  #sPic .cap span { font-size:2.9vh; font-weight:700; }
-  #sPic .noimg { position:absolute; inset:0 0 11vh; display:grid; place-items:center; font-family:var(--display); font-size:34vh; color:rgba(255,255,255,.16); }
+  @media (min-aspect-ratio:6/5) and (max-aspect-ratio:1499/1000) { .pics #sPic { grid-template:repeat(3,minmax(0,1fr)) / repeat(2,minmax(0,1fr)); } }
+  #sPic figure { margin:0; min-height:0; display:flex; flex-direction:column; border-radius:1.2vh; overflow:hidden; background:#0a2a9c; }
+  #sPic img, #sPic .noimg { flex:1; min-height:0; width:100%; }
+  #sPic img { object-fit:cover; object-position:50% 72%; display:block; }
+  @media (min-aspect-ratio:3/2) {      /* 폰 사진 비율(4:3) 그대로, 양옆이 안 잘리게 */
+    .pics #sPic { height:auto; grid-template:auto auto / repeat(3,minmax(0,1fr)); }
+    #sPic img, #sPic .noimg { flex:none; aspect-ratio:4/3; height:auto; }
+  }
+  #sPic .noimg { display:grid; place-items:center; font-family:var(--display); font-size:16vh; color:rgba(255,255,255,.18); }
+  #sPic figcaption { flex:none; font-family:var(--display); font-size:5vh; line-height:1; padding:.9vh 0 1vh; text-align:center; color:var(--amber); background:#030b3a; }
   #picBar { position:absolute; right:2vw; bottom:2.5vh; display:flex; align-items:center; gap:10px; padding:10px 12px 10px 18px; border-radius:12px; background:rgba(3,11,58,.92); font-size:16px; font-weight:600; transition:opacity .3s; }
   #picBar.idle { opacity:0; pointer-events:none; }
   #picBar button { background:#fff; color:var(--deep); font-weight:700; padding:10px 16px; border-radius:8px; }
@@ -677,10 +680,10 @@ function makeCrowd(canvas) {
   return n => { votes = n; if (people.length) light(ready); ready = true; };
 }
 
-/* 반 사진 슬라이드. 사진은 이 컴퓨터의 브라우저에만 저장돼요 (업로드 없음) */
+/* 투표 중 여섯 반 사진을 한꺼번에 보여줘요. 사진은 이 컴퓨터의 브라우저에만 저장돼요 (업로드 없음) */
 function makePhotos(onChange) {
   const pics = {};                                    // { 반 번호: Blob }
-  let slides = [], at = 0, timer = null;
+  let urls = [];
   const store = (mode, fn) => new Promise((ok, no) => {
     const r = indexedDB.open("festival-photos", 1);
     r.onupgradeneeded = () => r.result.createObjectStore("p");
@@ -694,18 +697,12 @@ function makePhotos(onChange) {
     show("picDel", count() > 0);
   };
   const build = () => {
-    slides.forEach(x => x.url && URL.revokeObjectURL(x.url));
-    $("sPic").innerHTML = "";
-    slides = !count() ? [] : TEAMS.map((name, i) => {     // 사진이 없는 반도 같은 시간만큼 숫자로 보여줘요
-      const el = document.createElement("div"), blob = pics[i + 1], url = blob && URL.createObjectURL(blob);
-      el.className = "slide";
-      el.innerHTML = (url ? `<img alt="" src="${url}">` : `<div class="noimg">${i + 1}</div>`) + `<div class="cap"><b>${name}</b><span>${SONGS[i].join(", ")}</span></div>`;
-      $("sPic").appendChild(el);
-      return { el, url };
-    });
-    at = 0; if (slides.length) slides[0].el.classList.add("on");
-    clearInterval(timer);
-    timer = setInterval(() => { if (!slides.length) return; slides[at].el.classList.remove("on"); at = (at + 1) % slides.length; slides[at].el.classList.add("on"); }, 5000);
+    urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
+    $("sPic").innerHTML = !count() ? "" : TEAMS.map((name, i) => {   // 사진이 없는 반은 숫자로
+      const url = pics[i + 1] && URL.createObjectURL(pics[i + 1]);
+      if (url) urls.push(url);
+      return `<figure>${url ? `<img alt="" src="${url}">` : `<div class="noimg">${i + 1}</div>`}<figcaption>${name}</figcaption></figure>`;
+    }).join("");
     info(); onChange();
   };
   const shrink = async file => {
