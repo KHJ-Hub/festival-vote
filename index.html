@@ -38,15 +38,29 @@
   .tbar { height:4px; background:rgba(255,255,255,.22); border-radius:2px; overflow:hidden; }
   .tbar i { display:block; height:100%; width:100%; background:#fff; transform-origin:left; transition:transform 1s linear; }
   #teamList { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0; }
-  .team { position:relative; text-align:left; color:#fff; background:rgba(120,160,255,.15); border-radius:10px; padding:14px 16px; min-height:118px; display:flex; align-items:center; justify-content:center; transition:background .25s, color .25s, box-shadow .25s; -webkit-tap-highlight-color:transparent; }
-  .team .n { font-family:var(--display); font-size:86px; line-height:.84; display:flex; align-items:baseline; }
-  .team .n small { font-size:30px; margin-left:4px; }
+  .team { position:relative; text-align:left; color:#fff; background:rgba(120,160,255,.15); border-radius:10px; padding:13px 14px; min-height:138px; display:flex; flex-direction:column; justify-content:space-between; transition:background .25s, color .25s, box-shadow .25s; -webkit-tap-highlight-color:transparent; }
+  .team .s { font-size:14px; font-weight:600; line-height:1.35; color:#c6d5ff; }
+  .team.sel .s { color:inherit; font-weight:700; }
+  .team .n { font-family:var(--display); font-size:66px; line-height:.84; display:flex; align-items:baseline; }
+  .team .n small { font-size:25px; margin-left:3px; }
   #teamList.picked .team:not(.sel) { background:rgba(120,160,255,.08); color:#a9bdf5; }
   #teamList.picked .team.sel { background:linear-gradient(170deg,#ffc53d,var(--orange)); color:var(--night); box-shadow:0 0 46px rgba(255,150,0,.6); }
   .votebar { position:sticky; bottom:0; margin:auto -18px 0; padding:12px 18px calc(16px + env(safe-area-inset-bottom)); background:linear-gradient(180deg,rgba(7,28,115,0),#071c73 30%); }
   .cta { width:100%; font-family:var(--display); font-size:24px; padding:17px; border-radius:10px; background:#fff; color:var(--deep); }
   .cta:disabled { background:#233a8c; color:#d5e0ff; cursor:default; }
   .hint { text-align:center; font-size:13px; color:#c3d4ff; margin-top:10px; }
+  /* 세로가 짧은 폰에서도 여섯 반이 스크롤 없이 한 번에 보이게 */
+  @media (max-height:790px) {
+    #voter { padding-top:14px; }
+    .vtitle .a { font-size:20px; } .vtitle .b { font-size:min(11.4vw,54px); }
+    .lead { margin:8px 0 6px; font-size:15px; } #vTimer { font-size:22px; }
+    #teamList { gap:8px; margin:10px 0 6px; }
+    .team { min-height:0; padding:8px 12px 9px; gap:4px; }
+    .team .n { font-size:44px; } .team .n small { font-size:19px; }
+    .team .s { font-size:13px; line-height:1.28; min-height:3.84em; }
+    .votebar { padding-top:8px; padding-bottom:calc(8px + env(safe-area-inset-bottom)); }
+    .cta { font-size:21px; padding:13px; } .hint { margin-top:6px; font-size:12px; }
+  }
   #vErr { color:#ffd9a0; font-weight:700; font-size:14px; text-align:center; }
   #vErr:not(:empty) { margin-bottom:10px; }
   #idBox { margin-top:16px; font-weight:700; }
@@ -249,6 +263,14 @@ const firebaseConfig = {
 };
 const ADMIN_EMAILS = ["bjt77@baejeong.hs.kr"];            // 관리자(쌤) 구글 이메일
 const TEAMS = ["1반", "2반", "3반", "4반", "5반", "6반"];
+const SONGS = [                                         // 투표 카드에 보이는 곡 이름 (반 순서대로)
+  ["What is Love?", "That That"],
+  ["BAD", "It's Me", "DADDY"],
+  ["에너제틱", "짧은 치마", "연애의 조건"],
+  ["Pretty Girl", "체포하겠어", "연애의 조건"],
+  ["Abracadabra"],
+  ["Trouble Maker", "Bombastic"]
+];
 const TEACHER_COUNT = 45;                               // 교사 번호 T01 ~ T45 (학번 확인을 켤 때만 사용)
 const VOTE_MINUTES = 5;                                 // 투표 시간(분) - 열고 나서 자동 마감
 /* ================================================= */
@@ -317,7 +339,7 @@ async function startVoter() {
   const cards = TEAMS.map((name, i) => {
     const el = document.createElement("button");
     el.type = "button"; el.className = "team"; el.setAttribute("aria-pressed", "false");
-    el.innerHTML = `<span class="n">${i + 1}<small>반</small></span>`;
+    el.innerHTML = `<span class="n">${i + 1}<small>반</small></span><span class="s">${SONGS[i].join("<br>")}</span>`;
     el.onclick = () => { selected = teamIds[i]; update(); };
     $("teamList").appendChild(el);
     return el;
