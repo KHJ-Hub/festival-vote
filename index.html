@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>배정고 반별 대항전</title>
+<title>배정고 1학년 반별 대항전</title>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <style>
   :root { --main:#5b5bd6; --bg:#f5f6fb; --text:#222; --sub:#777; }
@@ -48,7 +48,7 @@
 
 <!-- ========== 학생 투표 화면 ========== -->
 <div id="voter" class="wrap hidden">
-  <h1>🎉 배정고 반별 대항전</h1>
+  <h1>🎉 배정고 1학년 반별 대항전</h1>
   <div class="sub">가장 멋진 무대에 한 표를 눌러 주세요!</div>
 
   <div id="vMsg" class="card msg hidden"></div>
@@ -129,7 +129,7 @@
       <div class="qrnote" id="sTotal"></div>
     </div>
     <div class="big" id="sRightBox">
-      <h2 id="sTitle">🎉 배정고 반별 대항전</h2>
+      <h2 id="sTitle">🎉 배정고 1학년 반별 대항전</h2>
       <div id="sResult"></div>
     </div>
   </div>
@@ -356,7 +356,7 @@ function startScreen() {
     }
     $("sTotal").textContent = "현재 " + total + "명 참여";
     if (showBars && counts) { renderBars(counts, "sResult"); $("sTitle").textContent = "🏆 실시간 득표 현황"; }
-    else { $("sResult").innerHTML = `<div class="msg" style="font-size:28px;">${isOpenNow() ? "투표가 진행되고 있어요! 🗳️<br>QR을 찍고 참여해 주세요" : "결과는 투표가 끝난 뒤<br>발표해요! 🎉"}</div>`; $("sTitle").textContent = "🎉 배정고 반별 대항전"; }
+    else { $("sResult").innerHTML = `<div class="msg" style="font-size:28px;">${isOpenNow() ? "투표가 진행되고 있어요! 🗳️<br>QR을 찍고 참여해 주세요" : "결과는 투표가 끝난 뒤<br>발표해요! 🎉"}</div>`; $("sTitle").textContent = "🎉 배정고 1학년 반별 대항전"; }
   };
   let lastOpen = null;
   setInterval(() => {
