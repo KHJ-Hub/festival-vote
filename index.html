@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a2fb0">
+<meta name="theme-color" content="#030b3a">
 <title>배정고 1학년 반별 음악 대제전</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/black-han-sans@5.3.1/index.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
@@ -24,7 +24,7 @@
 
   /* ---------- 투표 화면 ---------- */
   #voter { min-height:100vh; min-height:100dvh; max-width:520px; margin:0 auto; padding:26px 18px 0; display:flex; flex-direction:column; position:relative; }
-  body.m-vote { background:radial-gradient(120% 34% at 50% 100%,rgba(255,113,4,.85),rgba(255,113,4,0)) fixed, linear-gradient(180deg,#051560,#0b36c4 55%,var(--blue)) fixed; }
+  body.m-vote { background:linear-gradient(180deg,#030b3a,#071f80 60%,#0b2fae) fixed #030b3a; }
   #vScene { position:fixed; inset:0; width:100%; height:100%; }
   body.done #vScene { display:none; }
   #voter > :not(canvas):not(dialog):not(.votebar) { position:relative; }
@@ -38,15 +38,14 @@
   .tbar { height:4px; background:rgba(255,255,255,.22); border-radius:2px; overflow:hidden; }
   .tbar i { display:block; height:100%; width:100%; background:#fff; transform-origin:left; transition:transform 1s linear; }
   #teamList { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0; }
-  .team { position:relative; text-align:left; color:var(--night); background:linear-gradient(170deg,var(--amber),var(--orange)); border-radius:10px; padding:12px 14px 13px; min-height:132px; display:flex; flex-direction:column; justify-content:space-between; transition:background .25s, color .25s, box-shadow .25s; -webkit-tap-highlight-color:transparent; }
-  .team .n { font-family:var(--display); font-size:66px; line-height:.84; display:flex; align-items:baseline; }
-  .team .n small { font-size:25px; margin-left:3px; }
-  .team .s { font-size:13px; font-weight:700; line-height:1.35; }
-  #teamList.picked .team { background:rgba(4,18,84,.62); color:#a9c2ff; }
-  #teamList.picked .team.sel { background:linear-gradient(170deg,#ffc53d,var(--orange)); color:var(--night); box-shadow:0 0 0 3px #fff, 0 0 44px rgba(255,168,0,.65); }
-  .votebar { position:sticky; bottom:0; margin:auto -18px 0; padding:12px 18px calc(16px + env(safe-area-inset-bottom)); background:linear-gradient(180deg,rgba(5,21,96,0),#051560 30%); }
+  .team { position:relative; text-align:left; color:#fff; background:rgba(120,160,255,.15); border-radius:10px; padding:14px 16px; min-height:118px; display:flex; align-items:center; justify-content:center; transition:background .25s, color .25s, box-shadow .25s; -webkit-tap-highlight-color:transparent; }
+  .team .n { font-family:var(--display); font-size:86px; line-height:.84; display:flex; align-items:baseline; }
+  .team .n small { font-size:30px; margin-left:4px; }
+  #teamList.picked .team:not(.sel) { background:rgba(120,160,255,.08); color:#a9bdf5; }
+  #teamList.picked .team.sel { background:linear-gradient(170deg,#ffc53d,var(--orange)); color:var(--night); box-shadow:0 0 46px rgba(255,150,0,.6); }
+  .votebar { position:sticky; bottom:0; margin:auto -18px 0; padding:12px 18px calc(16px + env(safe-area-inset-bottom)); background:linear-gradient(180deg,rgba(7,28,115,0),#071c73 30%); }
   .cta { width:100%; font-family:var(--display); font-size:24px; padding:17px; border-radius:10px; background:#fff; color:var(--deep); }
-  .cta:disabled { background:#22387f; color:#d5e0ff; cursor:default; }
+  .cta:disabled { background:#233a8c; color:#d5e0ff; cursor:default; }
   .hint { text-align:center; font-size:13px; color:#c3d4ff; margin-top:10px; }
   #vErr { color:#ffd9a0; font-weight:700; font-size:14px; text-align:center; }
   #vErr:not(:empty) { margin-bottom:10px; }
@@ -70,7 +69,7 @@
   dialog .cta.back { font-size:19px; white-space:nowrap; padding-inline:6px; background:#e6edff; color:var(--deep); }
 
   /* ---------- 관리자 화면 ---------- */
-  body.m-admin { background:linear-gradient(180deg,#051560,#0a2ba6 70%,#0d3cc9) fixed #0d3cc9; }
+  body.m-admin { background:linear-gradient(180deg,#030b3a,#071f80 60%,#0b2fae) fixed #0b2fae; }
   #admin { max-width:560px; margin:0 auto; padding:20px 18px calc(48px + env(safe-area-inset-bottom)); }
   .ahead { display:flex; justify-content:space-between; align-items:center; min-height:44px; font-weight:700; font-size:16px; color:#c3d4ff; }
   .ahead h1 { font:inherit; margin:0; }
@@ -250,14 +249,6 @@ const firebaseConfig = {
 };
 const ADMIN_EMAILS = ["bjt77@baejeong.hs.kr"];            // 관리자(쌤) 구글 이메일
 const TEAMS = ["1반", "2반", "3반", "4반", "5반", "6반"];
-const SONGS = [                                         // 투표 카드에 보이는 곡 이름 (반 순서대로)
-  ["What is Love?", "That That"],
-  ["BAD", "It's Me", "DADDY"],
-  ["에너제틱", "짧은 치마"],
-  ["Pretty Girl", "체포하겠어", "연애의 조건"],
-  ["Abracadabra"],
-  ["Trouble Maker", "Bombastic"]
-];
 const TEACHER_COUNT = 45;                               // 교사 번호 T01 ~ T45 (학번 확인을 켤 때만 사용)
 const VOTE_MINUTES = 5;                                 // 투표 시간(분) - 열고 나서 자동 마감
 /* ================================================= */
@@ -326,7 +317,7 @@ async function startVoter() {
   const cards = TEAMS.map((name, i) => {
     const el = document.createElement("button");
     el.type = "button"; el.className = "team"; el.setAttribute("aria-pressed", "false");
-    el.innerHTML = `<span class="n">${i + 1}<small>반</small></span><span class="s">${SONGS[i].join("<br>")}</span>`;
+    el.innerHTML = `<span class="n">${i + 1}<small>반</small></span>`;
     el.onclick = () => { selected = teamIds[i]; update(); };
     $("teamList").appendChild(el);
     return el;
@@ -570,7 +561,7 @@ function makeCrowd(canvas) {
     W = canvas.clientWidth; H = canvas.clientHeight; canvas.width = W * dpr; canvas.height = H * dpr;
     hz = H * .765; seed = 7; people = []; rows = [];
     bg = make(W * dpr, H * dpr); const b = bg.getContext("2d"); b.scale(dpr, dpr);
-    let g = b.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, "#051560"); g.addColorStop(.55, "#0b36c4"); g.addColorStop(1, "#1f6bff"); b.fillStyle = g; b.fillRect(0, 0, W, H);
+    let g = b.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, "#030b3a"); g.addColorStop(.55, "#07248f"); g.addColorStop(1, "#174fd0"); b.fillStyle = g; b.fillRect(0, 0, W, H);
     b.save(); b.translate(W / 2, hz); b.scale(1, H * .30 / (W * .62)); g = b.createRadialGradient(0, 0, 0, 0, 0, W * .62);
     g.addColorStop(0, "rgba(255,190,70,1)"); g.addColorStop(.3, "rgba(255,140,20,.8)"); g.addColorStop(.65, "rgba(255,113,4,.3)"); g.addColorStop(1, "rgba(255,113,4,0)"); b.fillStyle = g; b.fillRect(-W, -W, W * 2, W * 2); b.restore();
     const unit = Math.max(Math.min(W / 20, H / 11), W / 13 * (W < H)), n = Math.max(7, Math.round(H * .235 / (unit * .42)));               // 앞줄 한 사람의 폭
