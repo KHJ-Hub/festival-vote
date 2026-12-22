@@ -71,7 +71,7 @@
 
   /* ---------- 관리자 화면 ---------- */
   body.m-admin { background:linear-gradient(180deg,#051560,#0a2ba6 70%,#0d3cc9) fixed #0d3cc9; }
-  #admin, #sLogin { max-width:560px; margin:0 auto; padding:20px 18px calc(48px + env(safe-area-inset-bottom)); }
+  #admin { max-width:560px; margin:0 auto; padding:20px 18px calc(48px + env(safe-area-inset-bottom)); }
   .ahead { display:flex; justify-content:space-between; align-items:center; min-height:44px; font-weight:700; font-size:16px; color:#c3d4ff; }
   .ahead h1 { font:inherit; margin:0; }
   .linkbtn { background:none; color:#c3d4ff; font-weight:600; font-size:15px; padding:12px 0 12px 16px; }
@@ -103,6 +103,14 @@
   .win .c { font-family:var(--display); font-size:92px; line-height:.86; margin-top:8px; }
   .win .c small { font-size:36px; margin-left:4px; }
   .win .v { font-size:26px; font-weight:800; }
+  .pair { margin-top:30px; }
+  .pair h2 { font-size:17px; margin:0 0 6px; }
+  .pair p { font-size:15px; line-height:1.55; margin:0 0 12px; color:#dbe5ff; }
+  .pair p b { color:#fff; word-break:break-all; }
+  .pairrow { display:grid; grid-template-columns:1fr auto; gap:10px; margin-bottom:10px; }
+  .pairrow .btn { padding:0 26px; }
+  .pairrow input { font-family:var(--display); font-size:26px; min-width:0; width:100%; padding:12px 14px; border:0; border-radius:10px; color:var(--night); font-variant-numeric:tabular-nums; }
+  .pairrow input::placeholder { font-family:var(--body); font-size:17px; color:#66719c; }
   .aset { border-top:1px solid rgba(255,255,255,.16); padding-top:4px; }
   .aset summary { cursor:pointer; font-weight:700; padding:14px 0; color:#c3d4ff; }
   .aset .btn { margin-top:10px; }
@@ -115,7 +123,6 @@
 
   /* ---------- 강당 스크린 ---------- */
   body.m-screen { background:var(--night); overflow:hidden; }
-  body.m-screen:has(#sLogin:not(.hidden)) { overflow:auto; }
   #sMain { position:fixed; inset:0; }
   #crowd { position:absolute; inset:0; width:100%; height:100%; }
   .stage { position:absolute; inset:0 0 27vh 0; padding:5.5vh 5vw 0; display:flex; align-items:center; justify-content:space-between; gap:4vw; }
@@ -129,13 +136,14 @@
   #sNote { font-size:min(2.3vw,4.1vh); font-weight:700; line-height:1.4; margin-top:1vh; }
   #sNote b { font-family:var(--display); font-weight:400; font-size:1.5em; color:var(--amber); font-variant-numeric:tabular-nums; }
   #sNote .bigline { display:block; font-family:var(--display); font-weight:400; font-size:min(5.4vw,9.6vh); line-height:1.15; margin-top:3vh; }
+  #sNote .pin { display:block; font-family:var(--display); font-size:min(15vw,27vh); line-height:1; color:#fff; font-variant-numeric:tabular-nums; margin:3vh 0 1vh; white-space:nowrap; }
   #sQrBox { flex:none; background:#fff; color:var(--night); border-radius:1.6vh; padding:1.6vh 1.6vh 2vh; text-align:center; }
   #qrCanvas { display:block; width:min(31vw,50vh) !important; height:auto !important; }
   #sQrBox p { font-family:var(--display); font-size:min(2.3vw,4vh); margin:.6vh 0 0; }
   @media (max-aspect-ratio:1/1) {
     .stage { flex-direction:column; justify-content:center; text-align:center; gap:3vh; inset:0 0 25vh 0; padding:2vh 5vw; }
     .stitle .a { font-size:7vw; } .stitle .b { font-size:13.4vw; }
-    #sTimer { font-size:21vw; margin-top:1.5vh; } #sNote { font-size:4.8vw; margin-top:.5vh; } #sNote .bigline { font-size:10vw; }
+    #sTimer { font-size:21vw; margin-top:1.5vh; } #sNote { font-size:4.8vw; margin-top:.5vh; } #sNote .bigline { font-size:10vw; } #sNote .pin { font-size:23vw; }
     #qrCanvas { width:min(56vw,30vh) !important; } #sQrBox p { font-size:5.4vw; }
   }
   @media (prefers-reduced-motion:reduce) { *, *::before { animation:none !important; transition:none !important; } }
@@ -185,8 +193,14 @@
       <button id="btnOpen" class="btn main">투표 열기</button>
       <button id="btnClose" class="btn stop hidden">지금 마감하기</button>
       <button id="btnCopy" class="btn main hidden">순위 복사하기</button>
-      <button id="btnScreen" class="btn">강당 스크린 열기</button>
+      <button id="btnScreen" class="btn">이 기기에서 강당 스크린 열기</button>
     </div>
+    <form id="pairForm" class="pair">
+      <h2>공용 컴퓨터에 스크린 띄우기</h2>
+      <p>공용 컴퓨터 주소창에 <b>khj-hub.github.io/festival-vote/screen</b> 을 입력하고, 화면에 뜬 번호를 여기에 넣어 주세요.</p>
+      <div class="pairrow"><input id="pairNum" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="6자리 번호" aria-label="스크린에 뜬 6자리 번호"><button class="btn">연결</button></div>
+      <p id="pairInfo" role="status"></p>
+    </form>
     <div id="aBoard" class="aboard hidden">
       <div class="bhead"><h2>실시간 득표</h2><span id="aTotal"></span></div>
       <div id="aResult"></div>
@@ -207,10 +221,6 @@
 
 <!-- ========== 강당 스크린 ========== -->
 <div id="screen" class="hidden">
-  <div id="sLogin" class="alogin hidden">
-    <h2>강당 스크린</h2><p>등록된 선생님 구글 계정으로 로그인해 주세요.</p>
-    <button id="btnScreenLogin" class="btn main">구글로 로그인</button>
-  </div>
   <div id="sMain" class="hidden">
     <canvas id="crowd" aria-hidden="true"></canvas>
     <div class="stage">
@@ -266,9 +276,20 @@ const baseUrl = location.origin + location.pathname;
 const statusRef = doc(db, "settings", "status");
 const secretRef = doc(db, "settings", "secret");
 let status = { open: false, round: 0, checkStudentId: false, showResults: false };
+/* 기기 시계가 틀려도 남은 시간이 맞도록 인터넷 시간에 맞춰요 */
+let skew = 0;
+const nowMs = () => Date.now() + skew;
+async function syncClock() {
+  try {
+    const t0 = Date.now(), r = await fetch(baseUrl + "?clock=" + t0, { method: "HEAD", cache: "no-store" }), t1 = Date.now();
+    const d = Date.parse(r.headers.get("date")) + 500 - (t0 + t1) / 2;
+    if (Math.abs(d) > 2500 && t1 - t0 < 8000) skew = d;
+  } catch (e) { /* 실패하면 기기 시계를 그대로 써요 */ }
+}
+syncClock();
 function endMs() { return status.endsAt && status.endsAt.toMillis ? status.endsAt.toMillis() : 0; }
-function isOpenNow() { return status.open === true && Date.now() < endMs(); }
-function fmtLeft() { const sec = Math.max(0, Math.ceil((endMs() - Date.now()) / 1000)); return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); }
+function isOpenNow() { return status.open === true && nowMs() < endMs(); }
+function fmtLeft() { const sec = Math.max(0, Math.ceil((endMs() - nowMs()) / 1000)); return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); }
 
 function isAdminUser(u) { return !!u && !!u.email && ADMIN_EMAILS.includes(u.email); }
 async function adminLogin(errBox) {
@@ -333,7 +354,7 @@ async function startVoter() {
     document.body.classList.remove("done"); vLast = "";
     show("vScene", false); show("vMsg", false); show("vForm"); show("idBox", status.checkStudentId === true);
     $("vTimer").textContent = fmtLeft();
-    $("vBar").style.transform = `scaleX(${Math.min(1, (endMs() - Date.now()) / (VOTE_MINUTES * 60000))})`;
+    $("vBar").style.transform = `scaleX(${Math.min(1, (endMs() - nowMs()) / (VOTE_MINUTES * 60000))})`;
   };
   update();
   onSnapshot(statusRef, snap => {
@@ -366,6 +387,7 @@ async function startVoter() {
     const slow = setTimeout(() => { $("vErr").textContent = "연결이 느려요. 화면을 닫지 말고 기다려 주세요."; }, 5000);
     try {
       await setDoc(doc(db, "votes", voterId), { team, code: entryCode, at: serverTimestamp() });
+      setDoc(doc(db, "marks", voterId), { at: serverTimestamp() }).catch(() => {});   // 강당 스크린의 참여 인원용 (어느 반인지는 안 남김)
       localStorage.setItem("votedTeam", team);
       localStorage.setItem("votedRound", String(status.round));
       $("vErr").textContent = "";
@@ -393,12 +415,12 @@ function vMessage(html, done = false) {
 function startAdmin() {
   show("admin");
   $("tCnt").textContent = String(TEACHER_COUNT);
-  let counts = null, total = 0, view = "";
+  let counts = null, total = 0, view = "", secret = {};
   const pct = n => Math.round(n / total * 1000) / 10 + "%";
   const updAdmin = () => {
     if (!counts) return;
     const open = isOpenNow(), v = open ? "open" : total > 0 ? "final" : "wait";
-    if (open) { $("aClock").textContent = fmtLeft(); $("aClock").classList.toggle("last", endMs() - Date.now() < 30000); }
+    if (open) { $("aClock").textContent = fmtLeft(); $("aClock").classList.toggle("last", endMs() - nowMs() < 30000); }
     if (v === view) return;
     view = v;
     show("aClock", open); show("aBoard", open); show("btnClose", open);
@@ -443,6 +465,7 @@ function startAdmin() {
       updAdmin();
       $("swIdState").textContent = status.checkStudentId === true ? "켜짐" : "꺼짐 (폰 한 대에 한 번)";
     });
+    onSnapshot(secretRef, snap => { secret = snap.exists() ? snap.data() : {}; });
     onSnapshot(collection(db, "votes"), snap => {
       counts = tally(snap); total = snap.size; updAdmin(); drawBoard();
     });
@@ -451,14 +474,26 @@ function startAdmin() {
   const openVote = async () => {
     if (isOpenNow()) return;
     const code = String(Math.floor(100000 + Math.random() * 900000));
-    await setDoc(secretRef, { code });
-    const now = Date.now();
+    await setDoc(secretRef, { code }, { merge: true });
+    await Promise.all((secret.screens || []).map(n => setDoc(doc(db, "screens", n), { code })));   // 연결된 스크린에 새 QR 보내기
+    const now = nowMs();
     await setDoc(statusRef, {
       open: true, round: total > 0 && status.round ? status.round : now,   // 이어서 받을 땐 이미 투표한 폰은 완료 화면 유지
       endsAt: Timestamp.fromMillis(now + VOTE_MINUTES * 60000),
       checkStudentId: status.checkStudentId === true,
       showResults: status.showResults === true
     }, { merge: true });
+  };
+  $("pairForm").onsubmit = async e => {
+    e.preventDefault();
+    const n = $("pairNum").value.replace(/\D/g, "");
+    if (n.length !== 6) { $("pairInfo").textContent = "스크린에 뜬 숫자 6자리를 넣어 주세요."; return; }
+    try {
+      await setDoc(doc(db, "screens", n), { code: secret.code || "" });
+      await setDoc(secretRef, { screens: [...(secret.screens || []).filter(x => x !== n), n].slice(-3) }, { merge: true });
+      $("pairNum").value = ""; $("pairNum").blur();
+      $("pairInfo").textContent = "연결했어요. 공용 컴퓨터 화면이 바뀌었는지 확인해 주세요.";
+    } catch (err) { $("pairInfo").textContent = "연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요."; }
   };
   $("btnOpen").onclick = openVote;
   $("btnReopen").onclick = () => { if (confirm("지금까지의 표는 그대로 두고 5분 더 받을까요? QR은 새로 바뀌어요.")) openVote(); };
@@ -497,8 +532,9 @@ function startAdmin() {
     if (!confirm("투표 기록과 등록한 명단을 모두 지울까요? 되돌릴 수 없어요.")) return;
     $("btnReset").disabled = true;
     try {
-      await setDoc(statusRef, { open: false, round: Date.now() }, { merge: true });   // 먼저 마감해서 지우는 중에 표가 들어오지 않게
+      await setDoc(statusRef, { open: false, round: nowMs() }, { merge: true });   // 먼저 마감해서 지우는 중에 표가 들어오지 않게
       await wipe("votes");
+      await wipe("marks");
       await wipe("roster");
       $("rosterText").value = ""; $("rosterInfo").textContent = "";
       alert("투표 기록과 명단을 모두 지웠어요.");
@@ -599,34 +635,49 @@ function makeCrowd(canvas) {
 function startScreen() {
   document.body.classList.add("m-screen");
   show("screen");
-  $("btnScreenLogin").onclick = () => adminLogin(null);
-  let code = "", total = 0, qrCode = "", lightUp = null;
+  let code = "", total = 0, qrCode = "", lightUp = null, pin = "";
   const draw = () => {
+    if (pin) {
+      show("sQrBox", false); show("sTimer", false);
+      $("sNote").innerHTML = `<span class="pin">${pin.slice(0, 3)} ${pin.slice(3)}</span>선생님 폰의 투표 관리자 화면에<br>이 번호를 입력해 주세요`;
+      return;
+    }
     const open = isOpenNow();
     show("sQrBox", open && !!code); show("sTimer", open);
     if (open && code && qrCode !== code) { qrCode = code; QRCode.toCanvas($("qrCanvas"), baseUrl + "?c=" + code, { width: 720, margin: 2 }); }
     if (open) {
       $("sTimer").textContent = fmtLeft();
-      $("sTimer").classList.toggle("last", endMs() - Date.now() < 30000);
-      $("sNote").innerHTML = `지금까지 <b>${total}</b>명이 투표했어요`;
+      $("sTimer").classList.toggle("last", endMs() - nowMs() < 30000);
+      $("sNote").innerHTML = total === null ? "최고의 무대에 투표해 주세요" : `지금까지 <b>${total}</b>명이 투표했어요`;
     } else {
       $("sNote").innerHTML = status.open === true || total > 0
         ? `<span class="bigline">투표가 끝났어요</span>결과는 시상식에서 발표해요`
         : `<span class="bigline">잠시 후 투표가 시작돼요</span>휴대폰을 준비해 주세요`;
     }
   };
+  /* 로그인하지 않은 컴퓨터: 번호를 띄우고, 관리자가 그 번호를 연결해 주면 시작 */
+  const pairScreen = () => {
+    let n = localStorage.getItem("screenPin");
+    if (!/^\d{6}$/.test(n || "")) {
+      n = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
+      localStorage.setItem("screenPin", n);
+    }
+    pin = n; draw();
+    onSnapshot(doc(db, "screens", n), snap => { pin = snap.exists() ? "" : n; code = snap.exists() ? snap.data().code : ""; draw(); });
+  };
   onAuthStateChanged(auth, u => {
-    if (!isAdminUser(u)) { show("sMain", false); show("sLogin"); return; }
-    show("sLogin", false); show("sMain");
     if (lightUp) return;
+    show("sMain");
     lightUp = makeCrowd($("crowd"));
+    if (isAdminUser(u)) onSnapshot(secretRef, snap => { code = (snap.exists() && snap.data().code) || ""; draw(); });
+    else pairScreen();
     onSnapshot(statusRef, snap => {
       status = Object.assign({ open: false, round: 0, checkStudentId: false }, snap.exists() ? snap.data() : {});
       draw();
     });
-    onSnapshot(secretRef, snap => { code = snap.exists() ? snap.data().code : ""; draw(); });
-    onSnapshot(collection(db, "votes"), snap => { total = snap.size; lightUp(total); draw(); });
+    onSnapshot(collection(db, "marks"), snap => { total = snap.size; lightUp(total); draw(); }, () => { total = null; draw(); });
     setInterval(draw, 500);
+    setInterval(syncClock, 600000);
   });
 }
 
