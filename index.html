@@ -124,6 +124,8 @@
   .pairrow .btn { padding:0 26px; }
   .pairrow input { font-family:var(--display); font-size:26px; min-width:0; width:100%; padding:12px 14px; border:0; border-radius:10px; color:var(--night); font-variant-numeric:tabular-nums; }
   .pairrow input::placeholder { font-family:var(--body); font-size:17px; color:#66719c; }
+  .reveal { margin:26px 0 0; padding:18px; border-radius:12px; background:rgba(255,255,255,.09); display:grid; gap:10px; }
+  .reveal h2 { font-size:17px; margin:0; } .reveal p { font-size:15px; line-height:1.5; margin:0; color:#dbe5ff; }
   .aset { border-top:1px solid rgba(255,255,255,.16); padding-top:4px; }
   .aset summary { cursor:pointer; font-weight:700; padding:14px 0; color:#c3d4ff; }
   .aset .btn { margin-top:10px; }
@@ -177,6 +179,26 @@
   }
   #sPic .noimg { display:grid; place-items:center; font-family:var(--display); font-size:16vh; color:rgba(255,255,255,.18); }
   #sPic figcaption { flex:none; font-family:var(--display); font-size:5vh; line-height:1; padding:.9vh 0 1vh; text-align:center; color:var(--amber); background:#030b3a; }
+  /* 마감 뒤 관리자가 공개한 순위 */
+  #sRank { display:none; }
+  .ranked .stage { inset:0; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:3vh; padding:4.5vh 6vw 0; text-align:left; }
+  .ranked #sNote, .ranked #sQrBox, .ranked #sPic { display:none; }
+  .ranked .stitle .a { font-size:min(4.4vw,4.4vh); } .ranked .stitle .b { font-size:min(9.6vw,10vh); }
+  .ranked #sRank { display:grid; gap:1.3vh; }
+  .rk { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,3.4fr) minmax(0,1.9fr); align-items:center; column-gap:1.6vw; height:min(10.6vh,17vw); padding:0 2vw; border-radius:1.2vh; background:rgba(3,11,58,.86); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .rk .k { font-size:min(3.6vh,3.9vw); font-weight:800; color:#dbe5ff; }
+  .rk .c { font-family:var(--display); font-size:min(6.6vh,7vw); line-height:1; }
+  .rk .t { height:2.4vh; border-radius:.6vh; background:rgba(255,255,255,.13); overflow:hidden; }
+  .rk .t i { display:block; height:100%; background:linear-gradient(90deg,var(--amber),var(--orange)); }
+  .rk .v { text-align:right; font-size:min(4.6vh,4.4vw); font-weight:800; }
+  .rk .v small { font-size:.62em; font-weight:600; opacity:.85; margin-left:.5em; }
+  .rk.first { background:linear-gradient(100deg,#ffc53d,var(--orange)); color:var(--night); box-shadow:0 0 8vh rgba(255,150,0,.55); }
+  .rk.first .k { color:inherit; }
+  .rk.first .t { background:rgba(6,26,107,.16); } .rk.first .t i { background:var(--night); }
+  .rk.off { background:rgba(3,11,58,.5); } .rk.off .c { color:rgba(255,255,255,.3); }
+  .rk.new { animation:pop .7s cubic-bezier(.2,1.4,.4,1); } .rk.new .t i { animation:grow 1.1s .3s ease-out backwards; transform-origin:left; }
+  @keyframes pop { from { transform:scale(.9); opacity:0; } }
+  @keyframes grow { from { transform:scaleX(0); } }
   #picBar { position:absolute; right:2vw; bottom:2.5vh; display:flex; align-items:center; gap:10px; padding:10px 12px 10px 18px; border-radius:12px; background:rgba(3,11,58,.92); font-size:16px; font-weight:600; transition:opacity .3s; }
   #picBar.idle { opacity:0; pointer-events:none; }
   #picBar button { background:#fff; color:var(--deep); font-weight:700; padding:10px 16px; border-radius:8px; }
@@ -237,6 +259,13 @@
       <button id="btnCopy" class="btn main hidden">순위 복사하기</button>
       <button id="btnScreen" class="btn">이 기기에서 강당 스크린 열기</button>
     </div>
+    <div id="aReveal" class="reveal hidden">
+      <h2>강당 스크린에 순위 공개</h2>
+      <p id="revealInfo" role="status"></p>
+      <button id="btnNext" class="btn"></button>
+      <button id="btnAll" class="btn">한 번에 모두 공개</button>
+      <button id="btnHide" class="btn">스크린에서 순위 내리기</button>
+    </div>
     <form id="pairForm" class="pair">
       <h2>공용 컴퓨터에 스크린 띄우기</h2>
       <p>공용 컴퓨터 주소창에 <b>khj-hub.github.io/festival-vote/screen</b> 을 입력하고, 화면에 뜬 번호를 여기에 넣어 주세요.</p>
@@ -271,6 +300,7 @@
         <div id="sTimer"></div>
         <div id="sNote"></div>
       </div>
+      <div id="sRank" aria-live="polite"></div>
       <div id="sPic"></div>
       <div id="sQrBox" class="hidden"><canvas id="qrCanvas"></canvas><p>QR 찍고 투표하기</p></div>
     </div>
@@ -472,10 +502,10 @@ function startAdmin() {
     if (v === view) return;
     view = v;
     show("aClock", open); show("aBoard", open); show("btnClose", open);
-    show("btnOpen", v === "wait"); show("aFinal", v === "final"); show("btnCopy", v === "final"); show("btnReopen", v === "final");
+    show("btnOpen", v === "wait"); show("aFinal", v === "final"); show("btnCopy", v === "final"); show("btnReopen", v === "final"); show("aReveal", v === "final");
     $("aStatus").textContent = { open: "투표 진행 중", wait: "투표 준비", final: "최종 순위" }[v];
     if (v === "wait") $("aSub").textContent = "무대가 모두 끝나면 투표를 열어 주세요. " + VOTE_MINUTES + "분 뒤에 자동으로 마감돼요.";
-    drawBoard();
+    drawBoard(); drawReveal();
   };
   const drawBoard = () => {
     const rows = ranking(counts), max = Math.max(1, rows[0].n);
@@ -492,6 +522,32 @@ function startAdmin() {
         : `<div class="r"><span class="k">${r.label}</span><span class="c">${r.name}</span><span class="v">${r.n}표<small>${pct(r.n)}</small></span></div>`).join("");
     }
   };
+  /* 순위 공개: 공개한 순위만 status 문서에 담아요. 누르기 전에는 어디에도 나가지 않아요 */
+  const levels = () => [...new Set(ranking(counts).map(r => r.rank))].sort((a, b) => b - a);   // 꼴찌부터
+  const shown = () => (status.reveal && status.reveal.rows) || [];
+  const drawReveal = () => {
+    if (view !== "final" || !counts) return;
+    const lv = levels(), done = new Set(shown().map(r => r.rank)), left = lv.filter(x => !done.has(x));
+    $("revealInfo").textContent = !done.size ? "아직 스크린에 순위가 안 나와요. 공개하면 표 수와 득표율도 같이 보여요."
+      : left.length ? `${Math.min(...done)}위까지 공개했어요.` : "모든 순위가 스크린에 나오고 있어요.";
+    show("btnNext", left.length > 0); show("btnAll", left.length > 0); show("btnHide", done.size > 0);
+    if (left.length) $("btnNext").textContent = done.size ? `다음 순위 공개 (${left[0]}위)` : `${left[0]}위부터 한 팀씩 공개`;
+  };
+  const publish = async ranks => {
+    if (isOpenNow()) return;
+    const all = ranking(counts), tie = r => all.filter(x => x.rank === r.rank).length > 1;
+    try {
+      await setDoc(statusRef, { reveal: { total, teams: all.length,
+        rows: all.filter(r => ranks.includes(r.rank)).map(r => ({ no: r.no, rank: r.rank, label: (tie(r) ? "공동 " : "") + r.rank + "위", n: r.n })) } }, { merge: true });
+    } catch (e) { $("revealInfo").textContent = "공개하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요."; }
+  };
+  $("btnNext").onclick = () => {
+    const done = [...new Set(shown().map(r => r.rank))], next = levels().find(x => !done.includes(x));
+    if (!done.length && !confirm("강당 스크린에 순위를 공개할까요? 낮은 순위부터 한 팀씩 나와요.")) return;
+    if (next) publish([...done, next]);
+  };
+  $("btnAll").onclick = () => { if (confirm("강당 스크린에 모든 순위를 한 번에 공개할까요?")) publish(levels()); };
+  $("btnHide").onclick = () => setDoc(statusRef, { reveal: null }, { merge: true });
   setInterval(updAdmin, 1000);
   $("btnCopy").onclick = async () => {
     const text = document.title + " 투표 결과\n" + ranking(counts).map(r => `${r.label} ${r.name} ${r.n}표`).join("\n") + `\n총 ${total}표`;
@@ -511,11 +567,12 @@ function startAdmin() {
     onSnapshot(statusRef, snap => {
       status = Object.assign({ open: false, round: 0, checkStudentId: false, showResults: false }, snap.exists() ? snap.data() : {});
       updAdmin();
+      drawReveal();
       $("swIdState").textContent = status.checkStudentId === true ? "켜짐" : "꺼짐 (폰 한 대에 한 번)";
     });
     onSnapshot(secretRef, snap => { secret = snap.exists() ? snap.data() : {}; });
     onSnapshot(collection(db, "votes"), snap => {
-      counts = tally(snap); total = snap.size; updAdmin(); drawBoard();
+      counts = tally(snap); total = snap.size; updAdmin(); drawBoard(); drawReveal();
     });
   });
 
@@ -526,6 +583,7 @@ function startAdmin() {
     await Promise.all((secret.screens || []).map(n => setDoc(doc(db, "screens", n), { code })));   // 연결된 스크린에 새 QR 보내기
     const now = nowMs();
     await setDoc(statusRef, {
+      reveal: null,
       open: true, round: total > 0 && status.round ? status.round : now,   // 이어서 받을 땐 이미 투표한 폰은 완료 화면 유지
       endsAt: Timestamp.fromMillis(now + VOTE_MINUTES * 60000),
       checkStudentId: status.checkStudentId === true,
@@ -580,7 +638,7 @@ function startAdmin() {
     if (!confirm("투표 기록과 등록한 명단을 모두 지울까요? 되돌릴 수 없어요.")) return;
     $("btnReset").disabled = true;
     try {
-      await setDoc(statusRef, { open: false, round: nowMs() }, { merge: true });   // 먼저 마감해서 지우는 중에 표가 들어오지 않게
+      await setDoc(statusRef, { open: false, round: nowMs(), reveal: null }, { merge: true });   // 먼저 마감해서 지우는 중에 표가 들어오지 않게
       await wipe("votes");
       await wipe("marks");
       await wipe("roster");
@@ -748,7 +806,20 @@ function startScreen() {
   document.body.classList.add("m-screen");
   show("screen");
   let code = "", total = 0, qrCode = "", lightUp = null, pin = "", hasPics = () => false;
+  let rankKey = "", rankSeen = new Set();
+  const drawRank = () => {
+    const rv = !pin && !isOpenNow() && status.reveal, on = !!(rv && rv.rows && rv.rows.length), key = on ? JSON.stringify(rv) : "";
+    $("sMain").classList.toggle("ranked", on);
+    if (key === rankKey) return;
+    rankKey = key;
+    if (!on) { rankSeen = new Set(); $("sRank").innerHTML = ""; return; }
+    const rows = rv.rows, max = Math.max(1, ...rows.map(r => r.n));
+    $("sRank").innerHTML = Array(rv.teams - rows.length).fill(`<div class="rk off"><span class="k"></span><span class="c">?</span></div>`).join("")
+      + rows.map(r => `<div class="rk${r.rank === 1 ? " first" : ""}${rankSeen.has(r.no) ? "" : " new"}"><span class="k">${r.label}</span><span class="c">${r.no}반</span><span class="t"><i style="width:${r.n / max * 100}%"></i></span><span class="v">${r.n}표<small>${rv.total ? Math.round(r.n / rv.total * 1000) / 10 : 0}%</small></span></div>`).join("");
+    rows.forEach(r => rankSeen.add(r.no));
+  };
   const draw = () => {
+    drawRank();
     $("sMain").classList.toggle("pics", !pin && !!code && isOpenNow() && hasPics());
     if (pin) {
       show("sQrBox", false); show("sTimer", false);
