@@ -523,15 +523,20 @@ function startAdmin() {
     }
   };
   /* 순위 공개: 공개한 순위만 status 문서에 담아요. 누르기 전에는 어디에도 나가지 않아요 */
-  const levels = () => [...new Set(ranking(counts).map(r => r.rank))].sort((a, b) => b - a);   // 꼴찌부터
+  const levels = () => [...new Set(ranking(counts).map(r => r.rank))].sort((a, b) => b - a);
+  const stages = () => {                                // 3위 이하는 상금이 같아서 한꺼번에, 그다음 2위, 1위
+    const lv = levels(), low = lv.filter(x => x >= 3);
+    return [...(low.length ? [low] : []), ...lv.filter(x => x < 3).map(x => [x])];
+  };
+  const stageName = g => { const top = Math.min(...g); return top >= 3 && top < TEAMS.length ? `${top}~${TEAMS.length}위` : top + "위"; };
   const shown = () => (status.reveal && status.reveal.rows) || [];
   const drawReveal = () => {
     if (view !== "final" || !counts) return;
-    const lv = levels(), done = new Set(shown().map(r => r.rank)), left = lv.filter(x => !done.has(x));
+    const done = new Set(shown().map(r => r.rank)), left = stages().filter(g => g.some(x => !done.has(x)));
     $("revealInfo").textContent = !done.size ? "아직 스크린에 순위가 안 나와요. 공개하면 표 수와 득표율도 같이 보여요."
       : left.length ? `${Math.min(...done)}위까지 공개했어요.` : "모든 순위가 스크린에 나오고 있어요.";
     show("btnNext", left.length > 0); show("btnAll", left.length > 0); show("btnHide", done.size > 0);
-    if (left.length) $("btnNext").textContent = done.size ? `다음 순위 공개 (${left[0]}위)` : `${left[0]}위부터 한 팀씩 공개`;
+    if (left.length) $("btnNext").textContent = stageName(left[0]) + (left[0].length > 1 ? " 한꺼번에 공개" : " 공개");
   };
   const publish = async ranks => {
     if (isOpenNow()) return;
@@ -542,9 +547,10 @@ function startAdmin() {
     } catch (e) { $("revealInfo").textContent = "공개하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요."; }
   };
   $("btnNext").onclick = () => {
-    const done = [...new Set(shown().map(r => r.rank))], next = levels().find(x => !done.includes(x));
-    if (!done.length && !confirm("강당 스크린에 순위를 공개할까요? 낮은 순위부터 한 팀씩 나와요.")) return;
-    if (next) publish([...done, next]);
+    const done = [...new Set(shown().map(r => r.rank))], next = stages().find(g => g.some(x => !done.includes(x)));
+    if (!next) return;
+    if (!done.length && !confirm(`강당 스크린에 ${stageName(next)}를 공개할까요?`)) return;
+    publish([...new Set([...done, ...next])]);
   };
   $("btnAll").onclick = () => { if (confirm("강당 스크린에 모든 순위를 한 번에 공개할까요?")) publish(levels()); };
   $("btnHide").onclick = () => setDoc(statusRef, { reveal: null }, { merge: true });
