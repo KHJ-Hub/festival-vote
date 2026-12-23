@@ -524,11 +524,15 @@ function startAdmin() {
   };
   /* 순위 공개: 공개한 순위만 status 문서에 담아요. 누르기 전에는 어디에도 나가지 않아요 */
   const levels = () => [...new Set(ranking(counts).map(r => r.rank))].sort((a, b) => b - a);
-  const stages = () => {                                // 3위 이하는 상금이 같아서 한꺼번에, 그다음 2위, 1위
-    const lv = levels(), low = lv.filter(x => x >= 3);
-    return [...(low.length ? [low] : []), ...lv.filter(x => x < 3).map(x => [x])];
+  const stages = () => {                                // 상금이 같은 3위 이하를 한꺼번에, 그다음 1위와 2위를 한꺼번에
+    const lv = levels();
+    return [lv.filter(x => x >= 3), lv.filter(x => x < 3)].filter(g => g.length);
   };
-  const stageName = g => { const top = Math.min(...g); return top >= 3 && top < TEAMS.length ? `${top}~${TEAMS.length}위` : top + "위"; };
+  const stageName = g => {
+    const top = Math.min(...g);
+    if (top >= 3) return top < TEAMS.length ? `${top}~${TEAMS.length}위` : top + "위";
+    return g.length > 1 ? "1위와 2위" : "1위";
+  };
   const shown = () => (status.reveal && status.reveal.rows) || [];
   const drawReveal = () => {
     if (view !== "final" || !counts) return;
